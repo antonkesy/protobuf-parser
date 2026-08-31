@@ -28,16 +28,17 @@ protoNumber = do
 
 parseIntType :: Parser IntType
 parseIntType =
-  (string "int32" >> return Int32)
-    <|> (string "int64" >> return Int64)
-    <|> (string "uint32" >> return UInt32)
-    <|> (string "uint64" >> return UInt64)
-    <|> (string "sint32" >> return SInt32)
-    <|> (string "sint64" >> return SInt64)
-    <|> (string "fixed32" >> return Fixed32)
-    <|> (string "fixed64" >> return Fixed64)
-    <|> (string "sfixed32" >> return SFixed32)
-    <|> (string "sfixed64" >> return SFixed64)
+  -- try: shared prefixes ("sint32"/"sint64") would consume and block the rest
+  try (string "int32" >> return Int32)
+    <|> try (string "int64" >> return Int64)
+    <|> try (string "uint32" >> return UInt32)
+    <|> try (string "uint64" >> return UInt64)
+    <|> try (string "sint32" >> return SInt32)
+    <|> try (string "sint64" >> return SInt64)
+    <|> try (string "fixed32" >> return Fixed32)
+    <|> try (string "fixed64" >> return Fixed64)
+    <|> try (string "sfixed32" >> return SFixed32)
+    <|> try (string "sfixed64" >> return SFixed64)
 
 parseStringType :: Parser MapKey
 parseStringType = StringKey <$> protoName

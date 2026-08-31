@@ -134,6 +134,23 @@ testNestedMessagesProto =
       ImplicitMessageField (Compound "Bar") "bar" 1 []
     ]
 
+testMapField :: String
+testMapField =
+  "message Foo {\
+  \map<string, Bar> foo = 1;\
+  \optional map<sint64, Bar> bar = 2;\
+  \sint64 baz = 3;\
+  \}"
+
+testMapFieldProto :: Message
+testMapFieldProto =
+  Message
+    "Foo"
+    [ ImplicitMessageField (Map (StringKey "string") (MapName "Bar")) "foo" 1 [],
+      OptionalMessageField (Map (IntKey SInt64) (MapName "Bar")) "bar" 2 [],
+      ImplicitMessageField (Scalar (IntType SInt64)) "baz" 3 []
+    ]
+
 testSimple :: Test
 testSimple = TestCase $ do
   assertEqual
@@ -184,3 +201,7 @@ testSimple = TestCase $ do
     "embedded message"
     testNestedMessagesProto
     (fromRight failMessage (parse parseMessage "" testNestedMessage))
+  assertEqual
+    "map field"
+    testMapFieldProto
+    (fromRight failMessage (parse parseMessage "" testMapField))

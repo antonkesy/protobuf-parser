@@ -71,7 +71,8 @@ parseMessageField =
           )
     implicitField =
       ImplicitMessageField
-        <$> (try parseDataType <|> try parseMap)
+        -- map first: parseDataType would match "map" as a Compound name
+        <$> (try parseMap <|> parseDataType)
         <*> fieldName
         <*> fieldNumber
         <*> fieldOptions
@@ -79,7 +80,7 @@ parseMessageField =
       OptionalMessageField
         <$> ( string "optional"
                 *> spaces'
-                *> (try parseDataType <|> try parseMap)
+                *> (try parseMap <|> parseDataType)
             )
         <*> fieldName
         <*> fieldNumber
