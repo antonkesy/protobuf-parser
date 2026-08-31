@@ -56,9 +56,8 @@ data MapKey
   | IntKey IntType
   deriving (Show, Eq)
 
-data MapValue
+newtype MapValue
   = MapName String
-  | ScalarType
   deriving (Show, Eq)
 
 data DataType
@@ -168,7 +167,7 @@ emptyProtobuf =
   )
 
 merge' :: [Protobuf] -> Protobuf
-merge' = foldl1 Text.Protobuf.Types.merge
+merge' = foldl Text.Protobuf.Types.merge emptyProtobuf
 
 merge :: Protobuf -> Protobuf -> Protobuf
 merge a b =
@@ -261,49 +260,29 @@ instance Pretty OptionValue where
   pretty (CompoundValue name) = pretty name
 
 instance Pretty MapKey where
-  pretty (StringKey s) = dquotes (pretty s)
+  pretty (StringKey s) = pretty s
   pretty (IntKey intType) = pretty intType
 
 instance Pretty MapValue where
   pretty (MapName name) = pretty name
-  pretty s = pretty s
 
 instance Pretty DataType where
   pretty (Scalar st) = pretty st
   pretty (Compound name) = pretty name
   pretty (Map key value) =
-    pretty "map"
-      <+> pretty key
-      <+> pretty "=>"
-      <+> pretty value
+    pretty "map<"
+      <> pretty key
+      <> pretty ", "
+      <> pretty value
+      <> pretty ">"
 
 instance Pretty MessageField where
   pretty (ImplicitMessageField dt name fieldNum opt) =
-    vsep
-      [ pretty dt,
-        pretty name
-          <+> pretty "="
-          <+> pretty fieldNum
-          <+> prettyList opt
-      ]
+    prettyField (pretty dt) name fieldNum opt
   pretty (OptionalMessageField dt name fieldNum opt) =
-    vsep
-      [ pretty "optional"
-          <+> pretty dt,
-        pretty name
-          <+> pretty "="
-          <+> pretty fieldNum
-          <+> prettyList opt
-      ]
+    prettyField (pretty "optional" <+> pretty dt) name fieldNum opt
   pretty (RepeatedMessageField dt name fieldNum opt) =
-    vsep
-      [ pretty "repeated"
-          <+> pretty dt,
-        pretty name
-          <+> pretty "="
-          <+> pretty fieldNum
-          <+> prettyList opt
-      ]
+    prettyField (pretty "repeated" <+> pretty dt) name fieldNum opt
   pretty (MessageReserved values) = pretty values
   pretty (OneOfMessageField name fields) =
     vsep
@@ -319,6 +298,14 @@ instance Pretty MessageField where
     pretty enum
   pretty (NestedMessage msg) =
     pretty msg
+
+prettyField :: Doc ann -> Name -> FieldNumber -> [FieldOption] -> Doc ann
+prettyField dt name fieldNum opt =
+  dt
+    <+> pretty name
+    <+> pretty "="
+    <+> pretty fieldNum
+    <> (if null opt then emptyDoc else space <> prettyList opt)
 
 instance Pretty MessageReservedValues where
   pretty (ReservedMessageNumbers numbers) =
@@ -402,7 +389,5 @@ instance Pretty Option where
       <+> pretty value
 
 instance Pretty Syntax where
-  pretty Proto2 =
-    pretty "syntax = \"proto2\""
-  pretty Proto3 =
-    pretty "syntax = \"proto3\""
+  pretty Proto2 = pretty "proto2"
+  pretty Proto3 = pretty "proto3"

@@ -1,27 +1,66 @@
 module E2E.Files (allTests) where
 
-import Data.Either (fromRight)
+import Data.List (isInfixOf)
+import Prettyprinter (Pretty (pretty), defaultLayoutOptions, layoutPretty)
+import Prettyprinter.Render.String (renderString)
 import Test.HUnit
 import Text.Protobuf.Parser
 import Text.Protobuf.Types
 
 allTests :: [Test]
 allTests =
-  [TestLabel "fileTest" testFiles]
+  [ TestLabel "fileTest" testFiles,
+    TestLabel "prettyPrint" testPrettyPrint
+  ]
 
-getResult :: FilePath -> IO Protobuf
-getResult fileNameWithoutExtension =
-  do
-    fromRight emptyProtobuf
-    <$> parseProtoFile ("test/E2E/protofiles/" ++ fileNameWithoutExtension ++ ".proto")
+parseFile :: FilePath -> IO Protobuf
+parseFile fileNameWithoutExtension = do
+  result <- parseProtoFile ("test/E2E/protofiles/" ++ fileNameWithoutExtension ++ ".proto")
+  either (assertFailure . show) return result
 
 assertProtoFile :: FilePath -> Protobuf -> Assertion
 assertProtoFile fileNameWithoutExtension expected = do
-  p <- getResult fileNameWithoutExtension
+  p <- parseFile fileNameWithoutExtension
   assertEqual fileNameWithoutExtension expected p
+
+testPrettyPrint :: Test
+testPrettyPrint = TestCase $ do
+  p <- parseFile "map"
+  let rendered = renderString (layoutPretty defaultLayoutOptions (pretty p))
+  assertBool
+    ("map field rendered on one line in:\n" ++ rendered)
+    ("map<string, Value> values = 1" `isInfixOf` rendered)
 
 testFiles :: Test
 testFiles = TestCase $ do
+  assertProtoFile
+    "map"
+    ( emptyProtobuf
+        { syntax = Just Proto3,
+          messages =
+            [ Message
+                "Test"
+                [ ImplicitMessageField
+                    (Map (StringKey "string") (MapName "Value"))
+                    "values"
+                    1
+                    [],
+                  ImplicitMessageField
+                    (Map (IntKey SInt64) (MapName "string"))
+                    "by_id"
+                    2
+                    [],
+                  ImplicitMessageField (Scalar BoolType) "active" 3 [],
+                  ImplicitMessageField
+                    (Compound "google.protobuf.Timestamp")
+                    "created"
+                    4
+                    [],
+                  ImplicitMessageField (Compound "int32Value") "wrapped" 5 []
+                ]
+            ]
+        }
+    )
   assertProtoFile
     "1"
     ( Protobuf

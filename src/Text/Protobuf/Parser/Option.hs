@@ -30,8 +30,8 @@ parseOption =
     <$> ( spaces'
             *> string "option"
             *> spaces1
-            *> protoName
-            <* spaces1
+            *> (try protoName <|> parseCustomName)
+            <* spaces'
         )
     <*> ( spaces'
             *> char '='

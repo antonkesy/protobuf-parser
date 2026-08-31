@@ -71,7 +71,6 @@ parseMessageField =
           )
     implicitField =
       ImplicitMessageField
-        -- map first: parseDataType would match "map" as a Compound name
         <$> (try parseMap <|> parseDataType)
         <*> fieldName
         <*> fieldNumber
@@ -120,4 +119,4 @@ fieldNumberRange =
   do
     protoNumber
     <|> try (string "min" >> return 1)
-    <|> try (string "max" >> return 0xFFFFFFFF)
+    <|> try (string "max" >> return (fromInteger fieldNumberMax))

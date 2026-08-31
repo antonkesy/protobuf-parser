@@ -32,3 +32,11 @@ testPackage = TestCase $ do
     "Complex"
     "foo.bar"
     (fromRight "incorrect" (parse parsePackage "" "package foo.bar;"))
+  assertEqual
+    "does not swallow the next definition"
+    False
+    (isRight (parse parsePackage "" "package foo\nmessage B { int32 a = 1; }"))
+  assertEqual
+    "stops at the name"
+    "foo"
+    (fromRight "incorrect" (parse parsePackage "" "package foo;\nmessage B {}"))

@@ -10,7 +10,9 @@ allTests :: [Test]
 allTests =
   [ TestLabel "numberParser" testNumberParser,
     TestLabel "protoName" testProtoName,
+    TestLabel "protoFullName" testProtoFullName,
     TestLabel "scalarType" testSclarType,
+    TestLabel "dataType" testDataType,
     TestLabel "map" testMap,
     TestLabel "custom name" testCustomName
   ]
@@ -68,6 +70,10 @@ testNumberParser = TestCase $ do
     "aboveReserved"
     20000
     (fromRight 0 (parse protoNumber "" "20000"))
+  assertEqual
+    "wayAboveMax"
+    False
+    (isRight (parse protoNumber "" "99999999999999999999999"))
 
 testProtoName :: Test
 testProtoName = TestCase $ do
@@ -83,6 +89,33 @@ testProtoName = TestCase $ do
     "UpperCamelCase"
     "TestTest"
     (fromRight "Default" (parse protoName "" "TestTest"))
+  assertEqual
+    "leading underscore"
+    "_test_1"
+    (fromRight "Default" (parse protoName "" "_test_1"))
+
+testProtoFullName :: Test
+testProtoFullName = TestCase $ do
+  assertEqual
+    "empty"
+    False
+    (isRight (parse protoFullName "" ""))
+  assertEqual
+    "single"
+    "Foo"
+    (fromRight "Default" (parse protoFullName "" "Foo"))
+  assertEqual
+    "qualified"
+    "google.protobuf.Timestamp"
+    (fromRight "Default" (parse protoFullName "" "google.protobuf.Timestamp"))
+  assertEqual
+    "fully qualified"
+    ".google.protobuf.Any"
+    (fromRight "Default" (parse protoFullName "" ".google.protobuf.Any"))
+  assertEqual
+    "trailing dot"
+    "Foo"
+    (fromRight "Default" (parse protoFullName "" "Foo."))
 
 testSclarType :: Test
 testSclarType = TestCase $ do
@@ -98,6 +131,64 @@ testSclarType = TestCase $ do
     "string"
     StringType
     (fromRight BoolType (parse parseScalarType "" "string"))
+  assertEqual
+    "bytes"
+    BytesType
+    (fromRight StringType (parse parseScalarType "" "bytes"))
+  assertEqual
+    "bool"
+    BoolType
+    (fromRight StringType (parse parseScalarType "" "bool"))
+  assertEqual
+    "float"
+    (FloatType Float)
+    (fromRight BoolType (parse parseScalarType "" "float"))
+  assertEqual
+    "every int type"
+    [ IntType Int32,
+      IntType Int64,
+      IntType UInt32,
+      IntType UInt64,
+      IntType SInt32,
+      IntType SInt64,
+      IntType Fixed32,
+      IntType Fixed64,
+      IntType SFixed32,
+      IntType SFixed64
+    ]
+    ( map
+        (fromRight BoolType . parse parseScalarType "")
+        [ "int32",
+          "int64",
+          "uint32",
+          "uint64",
+          "sint32",
+          "sint64",
+          "fixed32",
+          "fixed64",
+          "sfixed32",
+          "sfixed64"
+        ]
+    )
+
+testDataType :: Test
+testDataType = TestCase $ do
+  assertEqual
+    "scalar"
+    (Scalar (IntType Int32))
+    (fromRight (Compound "Default") (parse parseDataType "" "int32"))
+  assertEqual
+    "keyword prefix"
+    (Compound "int32Value")
+    (fromRight (Compound "Default") (parse parseDataType "" "int32Value"))
+  assertEqual
+    "keyword prefix with underscore"
+    (Compound "bool_flag")
+    (fromRight (Compound "Default") (parse parseDataType "" "bool_flag"))
+  assertEqual
+    "qualified"
+    (Compound "google.protobuf.Timestamp")
+    (fromRight (Compound "Default") (parse parseDataType "" "google.protobuf.Timestamp"))
 
 defaulTestMap :: DataType
 defaulTestMap = Map (StringKey "") (MapName "")
@@ -120,6 +211,22 @@ testMap = TestCase $ do
     "Simple"
     (Map (IntKey Int32) (MapName "V"))
     (fromRight defaulTestMap (parse parseMap "" "map<int32,V>"))
+  assertEqual
+    "spaces"
+    (Map (StringKey "string") (MapName "V"))
+    (fromRight defaulTestMap (parse parseMap "" "map < string , V >"))
+  assertEqual
+    "long int key"
+    (Map (IntKey SInt64) (MapName "V"))
+    (fromRight defaulTestMap (parse parseMap "" "map<sint64,V>"))
+  assertEqual
+    "qualified value"
+    (Map (StringKey "string") (MapName "google.protobuf.Any"))
+    (fromRight defaulTestMap (parse parseMap "" "map<string, google.protobuf.Any>"))
+  assertEqual
+    "not a map"
+    False
+    (isRight (parse parseMap "" "mapping<T,V>"))
 
 testCustomName :: Test
 testCustomName = TestCase $ do

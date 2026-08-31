@@ -54,6 +54,20 @@ testImport = TestCase $ do
         testOption
         (parse parseOption "" "option allow_alias = true;")
     )
+  assertEqual
+    "no space around ="
+    (Option "java_package" (StringValue "de.test"))
+    ( fromRight
+        testOption
+        (parse parseOption "" "option java_package=\"de.test\";")
+    )
+  assertEqual
+    "custom option name"
+    (Option "(my.custom_option)" (BoolValue True))
+    ( fromRight
+        testOption
+        (parse parseOption "" "option (my.custom_option) = true;")
+    )
 
 testDefaultFieldOption :: [FieldOption]
 testDefaultFieldOption = [FieldOption "test" (StringValue "fail")]

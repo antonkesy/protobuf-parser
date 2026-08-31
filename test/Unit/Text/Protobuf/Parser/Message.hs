@@ -151,6 +151,41 @@ testMapFieldProto =
       ImplicitMessageField (Scalar (IntType SInt64)) "baz" 3 []
     ]
 
+testTypes :: String
+testTypes =
+  "message Foo {\
+  \bool active = 1;\
+  \bytes blob = 2;\
+  \google.protobuf.Timestamp created = 3;\
+  \int32Value wrapped = 4;\
+  \repeated sint64 ids = 5;\
+  \}"
+
+testTypesProto :: Message
+testTypesProto =
+  Message
+    "Foo"
+    [ ImplicitMessageField (Scalar BoolType) "active" 1 [],
+      ImplicitMessageField (Scalar BytesType) "blob" 2 [],
+      ImplicitMessageField (Compound "google.protobuf.Timestamp") "created" 3 [],
+      ImplicitMessageField (Compound "int32Value") "wrapped" 4 [],
+      RepeatedMessageField (Scalar (IntType SInt64)) "ids" 5 []
+    ]
+
+testReservedRange :: String
+testReservedRange =
+  "message Foo {\
+  \reserved 2 to 4, 536870909 to max;\
+  \}"
+
+testReservedRangeProto :: Message
+testReservedRangeProto =
+  Message
+    "Foo"
+    [ MessageReserved
+        (ReservedMessageNumbers [2, 3, 4, 536870909, 536870910, 536870911])
+    ]
+
 testSimple :: Test
 testSimple = TestCase $ do
   assertEqual
@@ -205,3 +240,11 @@ testSimple = TestCase $ do
     "map field"
     testMapFieldProto
     (fromRight failMessage (parse parseMessage "" testMapField))
+  assertEqual
+    "field types"
+    testTypesProto
+    (fromRight failMessage (parse parseMessage "" testTypes))
+  assertEqual
+    "reserved range"
+    testReservedRangeProto
+    (fromRight failMessage (parse parseMessage "" testReservedRange))

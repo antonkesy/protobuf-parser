@@ -1,5 +1,6 @@
 module Text.Protobuf.Parser.Service (parseService, parseService') where
 
+import Control.Monad (void)
 import Text.Parsec
 import Text.Parsec.String
 import Text.Protobuf.Parser.Space (spaces', spaces1)
@@ -61,18 +62,17 @@ parseServiceField =
             <* char ')'
         )
     <* spaces'
-    <* char '{'
-    <* spaces'
-    <* char '}'
+    <* body
     <* spaces'
   where
-    request = RequestType <$> protoName
+    body = void (char ';') <|> void (char '{' *> spaces' *> char '}')
+    request = RequestType <$> protoFullName
     requestStream =
       string "stream"
         *> spaces1
-        *> (RequestTypeStream <$> protoName)
-    reply = ReplyType <$> protoName
+        *> (RequestTypeStream <$> protoFullName)
+    reply = ReplyType <$> protoFullName
     replyStream =
       string "stream"
         *> spaces1
-        *> (ReplyTypeStream <$> protoName)
+        *> (ReplyTypeStream <$> protoFullName)

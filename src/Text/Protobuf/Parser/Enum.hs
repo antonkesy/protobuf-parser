@@ -96,8 +96,8 @@ enumNumber :: Parser EnumNumber
 enumNumber =
   do
     n <- read <$> many1 digit
-    if n >= (minBound :: EnumNumber) && n <= (maxBound :: EnumNumber)
-      then return n
+    if n <= toInteger (maxBound :: EnumNumber)
+      then return (fromInteger n)
       else fail "Number not in valid range"
 
 enumNumberRange :: Parser EnumNumber

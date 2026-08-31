@@ -4,6 +4,7 @@ import qualified Data.Maybe
 import Text.Parsec
 import Text.Parsec.String
 import Text.Protobuf.Parser.Space (spaces', spaces1)
+import Text.Protobuf.Parser.Type (protoFullName)
 import Text.Protobuf.Types
 
 parsePackage' :: Protobuf -> Parser Protobuf
@@ -32,5 +33,7 @@ parsePackage = do
   spaces'
     *> string "package"
     *> spaces1
-    *> (anyChar `manyTill` char ';')
+    *> protoFullName
+    <* spaces'
+    <* char ';'
     <* spaces'

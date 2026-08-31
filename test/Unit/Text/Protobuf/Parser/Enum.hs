@@ -192,6 +192,11 @@ testEnumFieldNumbers = TestCase $ do
     "max"
     0xFFFFFFFF
     (fromRight 0 (parse enumNumber "" "4294967295"))
-
--- TODO: not correct number
--- assertEqual "aboveMax" (False) (isRight (parse enumNumber "" "4294967296"))
+  assertEqual
+    "aboveMax"
+    False
+    (isRight (parse enumNumber "" "4294967296"))
+  assertEqual
+    "wayAboveMax"
+    False
+    (isRight (parse enumNumber "" "99999999999999999999999"))

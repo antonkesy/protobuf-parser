@@ -83,6 +83,27 @@ streamReplyService =
         (ReplyTypeStream "Bar")
     ]
 
+semicolonServiceText :: String
+semicolonServiceText =
+  "service Multiple {\n\
+  \  rpc Search(google.protobuf.Empty) returns (Bar);\n\
+  \  rpc Other(Foo) returns (Bar) {}\n\
+  \}"
+
+semicolonService :: Service
+semicolonService =
+  Service
+    "Multiple"
+    [ RPC
+        "Search"
+        (RequestType "google.protobuf.Empty")
+        (ReplyType "Bar"),
+      RPC
+        "Other"
+        (RequestType "Foo")
+        (ReplyType "Bar")
+    ]
+
 testSimple :: Test
 testSimple = TestCase $ do
   assertEqual
@@ -113,3 +134,11 @@ testSimple = TestCase $ do
     "stream reply"
     streamReplyService
     (fromRight failMessage (parse parseService "" streamReplyServiceText))
+  assertEqual
+    "semicolon rpc and qualified types"
+    semicolonService
+    (fromRight failMessage (parse parseService "" semicolonServiceText))
+  assertEqual
+    "missing rpc body"
+    False
+    (isRight (parse parseService "" "service S {\n  rpc Search(Foo) returns (Bar)\n}"))

@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+message Test {
+  map<string, Value> values = 1;
+  map<sint64, string> by_id = 2;
+  bool active = 3;
+  google.protobuf.Timestamp created = 4;
+  int32Value wrapped = 5;
+}
