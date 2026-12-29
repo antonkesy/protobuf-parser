@@ -1,8 +1,8 @@
 module Text.Protobuf.Parser.Service (parseService, parseService') where
 
-import Control.Monad (void)
 import Text.Parsec
 import Text.Parsec.String
+import Text.Protobuf.Parser.Option
 import Text.Protobuf.Parser.Space (spaces', spaces1)
 import Text.Protobuf.Parser.Type
 import Text.Protobuf.Types
@@ -41,8 +41,13 @@ parseService =
             <* char '}'
         )
 
-parseServiceField :: Parser RPC
+parseServiceField :: Parser ServiceField
 parseServiceField =
+  try (ServiceOption <$> parseOption <* spaces')
+    <|> parseRPC
+
+parseRPC :: Parser ServiceField
+parseRPC =
   RPC
     <$> (spaces' *> string "rpc" *> spaces1 *> protoName)
     <*> ( spaces'
@@ -61,11 +66,11 @@ parseServiceField =
             <* spaces'
             <* char ')'
         )
-    <* spaces'
-    <* body
-    <* spaces'
+    <*> (spaces' *> body <* spaces')
   where
-    body = void (char ';') <|> void (char '{' *> spaces' *> char '}')
+    body =
+      ([] <$ char ';')
+        <|> (char '{' *> many (try parseOption) <* spaces' <* char '}')
     request = RequestType <$> protoFullName
     requestStream =
       string "stream"

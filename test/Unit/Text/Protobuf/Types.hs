@@ -120,3 +120,22 @@ testPretty = TestCase $ do
             ]
         )
     )
+  assertEqual
+    "negative enum value"
+    "A = -1 [b = True]"
+    (render (EnumValue "A" (-1) [FieldOption "b" (BoolValue True)]))
+  assertEqual
+    "rpc without options"
+    "rpc Get (\nA\n) returns B"
+    (render (RPC "Get" (RequestType "A") (ReplyType "B") []))
+  assertEqual
+    "service with options"
+    "service S {\n  a = True\n  rpc Get (\n  A\n  ) returns B {\n    b = C\n  }\n}"
+    ( render
+        ( Service
+            "S"
+            [ ServiceOption (Option "a" (BoolValue True)),
+              RPC "Get" (RequestType "A") (ReplyType "B") [Option "b" (CompoundValue "C")]
+            ]
+        )
+    )

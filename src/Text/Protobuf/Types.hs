@@ -1,13 +1,13 @@
 module Text.Protobuf.Types (module Text.Protobuf.Types) where
 
-import Data.Word (Word32)
+import Data.Int (Int32)
 import Prettyprinter
 
 type FieldNumber = Int
 
 type Repeat = Bool
 
-type EnumNumber = Word32
+type EnumNumber = Int32
 
 type Name = String
 
@@ -116,7 +116,7 @@ data Enum
   deriving (Show, Eq)
 
 data Service
-  = Service Name [RPC]
+  = Service Name [ServiceField]
   deriving (Show, Eq)
 
 data RequestType
@@ -129,8 +129,9 @@ data ReplyType
   | ReplyTypeStream MessageName
   deriving (Show, Eq)
 
-data RPC
-  = RPC RPCName RequestType ReplyType
+data ServiceField
+  = RPC RPCName RequestType ReplyType [Option]
+  | ServiceOption Option
   deriving (Show, Eq)
 
 data Option
@@ -347,12 +348,12 @@ instance Pretty Text.Protobuf.Types.Enum where
       ]
 
 instance Pretty Service where
-  pretty (Service name rpcs) =
+  pretty (Service name fields) =
     vsep
       [ pretty "service"
           <+> pretty name
           <+> pretty "{",
-        indent 2 (vsep (map pretty rpcs)),
+        indent 2 (vsep (map pretty fields)),
         pretty "}"
       ]
 
@@ -370,17 +371,22 @@ instance Pretty ReplyType where
     pretty "stream"
       <+> pretty name
 
-instance Pretty RPC where
-  pretty (RPC name reqType replyType) =
+instance Pretty ServiceField where
+  pretty (ServiceOption option) =
+    pretty option
+  pretty (RPC name reqType replyType opts) =
     vsep
-      [ pretty "rpc"
-          <+> pretty name
-          <+> pretty "(",
-        pretty reqType,
-        pretty ")"
-          <+> pretty "returns"
-          <+> pretty replyType
-      ]
+      ( [ pretty "rpc"
+            <+> pretty name
+            <+> pretty "(",
+          pretty reqType,
+          pretty ")"
+            <+> pretty "returns"
+            <+> pretty replyType
+            <> (if null opts then emptyDoc else pretty " {")
+        ]
+          ++ (if null opts then [] else [indent 2 (vsep (map pretty opts)), pretty "}"])
+      )
 
 instance Pretty Option where
   pretty (Option name value) =
