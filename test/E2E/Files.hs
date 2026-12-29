@@ -141,8 +141,8 @@ testFiles = TestCase $ do
                           9,
                           10,
                           11,
-                          4294967294,
-                          4294967295
+                          2147483646,
+                          2147483647
                         ]
                     ),
                   EnumValue "DATA_UNSPECIFIED" 0 [],
@@ -195,7 +195,7 @@ testChat = TestCase $ do
           services =
             [ Service
                 "ChatService"
-                [RPC "Chat" (RequestTypeStream "ChatRequest") (ReplyTypeStream "ChatResponse")]
+                [RPC "Chat" (RequestTypeStream "ChatRequest") (ReplyTypeStream "ChatResponse") []]
             ]
         }
     )
@@ -222,6 +222,7 @@ testLibrary = TestCase $ do
                 [ EnumReserved (ReservedEnumNumbers [5, 7, 8, 9]),
                   EnumReserved (ReservedEnumNames (ReservedNames ["GENRE_OLD", "GENRE_OLDER"])),
                   EnumValue "GENRE_UNSPECIFIED" 0 [],
+                  EnumValue "GENRE_INVALID" (-1) [],
                   EnumValue "GENRE_FICTION" 1 [FieldOption "deprecated" (BoolValue True)]
                 ]
             ],
@@ -261,9 +262,14 @@ testLibrary = TestCase $ do
           services =
             [ Service
                 "Library"
-                [ RPC "GetBook" (RequestType "GetBookRequest") (ReplyType "Book"),
-                  RPC "Watch" (RequestType "google.protobuf.Empty") (ReplyTypeStream "Book"),
-                  RPC "Upload" (RequestTypeStream "Book") (ReplyType ".google.protobuf.Empty")
+                [ ServiceOption (Option "deprecated" (BoolValue True)),
+                  RPC "GetBook" (RequestType "GetBookRequest") (ReplyType "Book") [],
+                  RPC
+                    "Watch"
+                    (RequestType "google.protobuf.Empty")
+                    (ReplyTypeStream "Book")
+                    [Option "idempotency_level" (CompoundValue "NO_SIDE_EFFECTS")],
+                  RPC "Upload" (RequestTypeStream "Book") (ReplyType ".google.protobuf.Empty") []
                 ]
             ]
         }

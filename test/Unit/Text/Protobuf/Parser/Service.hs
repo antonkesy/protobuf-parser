@@ -28,6 +28,7 @@ simpleService =
         "Search"
         (RequestType "SearchRequest")
         (ReplyType "SearchResponse")
+        []
     ]
 
 multipleServiceText :: String
@@ -44,11 +45,13 @@ multipleService =
     [ RPC
         "Search"
         (RequestType "Foo")
-        (ReplyType "Bar"),
+        (ReplyType "Bar")
+        [],
       RPC
         "Search1"
         (RequestType "Bar")
         (ReplyType "Foo")
+        []
     ]
 
 streamRequestServiceText :: String
@@ -65,6 +68,7 @@ streamRequestService =
         "Search"
         (RequestTypeStream "Foo")
         (ReplyType "Bar")
+        []
     ]
 
 streamReplyServiceText :: String
@@ -81,6 +85,7 @@ streamReplyService =
         "Search"
         (RequestType "Foo")
         (ReplyTypeStream "Bar")
+        []
     ]
 
 semicolonServiceText :: String
@@ -97,11 +102,42 @@ semicolonService =
     [ RPC
         "Search"
         (RequestType "google.protobuf.Empty")
-        (ReplyType "Bar"),
+        (ReplyType "Bar")
+        [],
       RPC
         "Other"
         (RequestType "Foo")
         (ReplyType "Bar")
+        []
+    ]
+
+optionServiceText :: String
+optionServiceText =
+  "service S {\n\
+  \  option deprecated = true;\n\
+  \  rpc Get(A) returns (B) {\n\
+  \    // comment\n\
+  \    option deprecated = true;\n\
+  \    option (my.level) = HIGH; // comment\n\
+  \  }\n\
+  \  option (my.owner) = \"me\";\n\
+  \  rpc Set(A) returns (stream B);\n\
+  \}"
+
+optionService :: Service
+optionService =
+  Service
+    "S"
+    [ ServiceOption (Option "deprecated" (BoolValue True)),
+      RPC
+        "Get"
+        (RequestType "A")
+        (ReplyType "B")
+        [ Option "deprecated" (BoolValue True),
+          Option "(my.level)" (CompoundValue "HIGH")
+        ],
+      ServiceOption (Option "(my.owner)" (StringValue "me")),
+      RPC "Set" (RequestType "A") (ReplyTypeStream "B") []
     ]
 
 testSimple :: Test
@@ -138,6 +174,26 @@ testSimple = TestCase $ do
     "semicolon rpc and qualified types"
     semicolonService
     (fromRight failMessage (parse parseService "" semicolonServiceText))
+  assertEqual
+    "service and rpc options"
+    optionService
+    (fromRight failMessage (parse parseService "" optionServiceText))
+  assertEqual
+    "only options"
+    (Service "S" [ServiceOption (Option "deprecated" (BoolValue True))])
+    (fromRight failMessage (parse parseService "" "service S { option deprecated = true; }"))
+  assertEqual
+    "rpc option without ';'"
+    False
+    (isRight (parse parseService "" "service S { rpc Get(A) returns (B) { option a = true } }"))
+  assertEqual
+    "field in rpc body"
+    False
+    (isRight (parse parseService "" "service S { rpc Get(A) returns (B) { int32 a = 1; } }"))
+  assertEqual
+    "field in service"
+    False
+    (isRight (parse parseService "" "service S { int32 a = 1; }"))
   assertEqual
     "missing rpc body"
     False

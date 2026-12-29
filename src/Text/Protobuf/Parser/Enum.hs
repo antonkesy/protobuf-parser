@@ -95,8 +95,9 @@ parseEnumField =
 enumNumber :: Parser EnumNumber
 enumNumber =
   do
-    n <- read <$> many1 digit
-    if n <= toInteger (maxBound :: EnumNumber)
+    sign <- option id (negate <$ (char '-' *> spaces'))
+    n <- sign . read <$> many1 digit
+    if n >= toInteger (minBound :: EnumNumber) && n <= toInteger (maxBound :: EnumNumber)
       then return (fromInteger n)
       else fail "Number not in valid range"
 
@@ -104,4 +105,4 @@ enumNumberRange :: Parser EnumNumber
 enumNumberRange =
   enumNumber
     <|> try (string "min" >> return 0)
-    <|> try (string "max" >> return 0xFFFFFFFF)
+    <|> try (string "max" >> return maxBound)

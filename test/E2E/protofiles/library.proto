@@ -17,12 +17,16 @@ enum Genre {
   reserved 5, 7 to 9;
   reserved "GENRE_OLD", "GENRE_OLDER";
   GENRE_UNSPECIFIED = 0;
+  GENRE_INVALID = -1;
   GENRE_FICTION = 1 [deprecated = true];
 }
 
 service Library {
+  option deprecated = true;
   rpc GetBook(GetBookRequest) returns (Book);
-  rpc Watch(google.protobuf.Empty) returns (stream Book) {}
+  rpc Watch(google.protobuf.Empty) returns (stream Book) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   rpc Upload(stream Book) returns (.google.protobuf.Empty) {}
 }
 

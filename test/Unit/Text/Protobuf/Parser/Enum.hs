@@ -58,7 +58,19 @@ testEnumFieldParser = TestCase $ do
   assertEqual
     "outOfRangeSingleReserved"
     False
-    (isRight (parse parseEnumField "" "reserved -1"))
+    (isRight (parse parseEnumField "" "reserved -2147483649;"))
+  assertEqual
+    "negativeReserved"
+    (EnumReserved (ReservedEnumNumbers [-5, -4, -3, -1, 0, 1]))
+    (fromRight emptyDefault (parse parseEnumField "" "reserved -5 to -3, -1 to 1;"))
+  assertEqual
+    "descendingNegativeReserved"
+    False
+    (isRight (parse parseEnumField "" "reserved -3 to -5;"))
+  assertEqual
+    "negativeValue"
+    (EnumValue "NEGATIVE" (-1) [FieldOption "deprecated" (BoolValue True)])
+    (fromRight emptyDefault (parse parseEnumField "" "NEGATIVE = -1 [deprecated = true];"))
   assertEqual
     "multiReserved"
     (EnumReserved (ReservedEnumNumbers [1, 2]))
@@ -77,8 +89,8 @@ testEnumFieldParser = TestCase $ do
     (fromRight emptyDefault (parse parseEnumField "" "reserved min to 3;"))
   assertEqual
     "multiReserved"
-    (EnumReserved (ReservedEnumNumbers [4294967294, 0xFFFFFFFF]))
-    (fromRight emptyDefault (parse parseEnumField "" "reserved 4294967294 to max;"))
+    (EnumReserved (ReservedEnumNumbers [2147483646, 2147483647]))
+    (fromRight emptyDefault (parse parseEnumField "" "reserved 2147483646 to max;"))
   assertEqual
     "singleReserved"
     (EnumReserved (ReservedEnumNumbers [0]))
@@ -89,8 +101,8 @@ testEnumFieldParser = TestCase $ do
     (fromRight emptyDefault (parse parseEnumField "" "reserved 1;"))
   assertEqual
     "uneven reserved single numbers before range"
-    (EnumReserved (ReservedEnumNumbers [2, 15, 9, 10, 11, 4294967294, 0xFFFFFFFF]))
-    (fromRight emptyDefault (parse parseEnumField "" "reserved 2, 15, 9 to 11, 4294967294 to max;"))
+    (EnumReserved (ReservedEnumNumbers [2, 15, 9, 10, 11, 2147483646, 2147483647]))
+    (fromRight emptyDefault (parse parseEnumField "" "reserved 2, 15, 9 to 11, 2147483646 to max;"))
   -- reserved name --
   assertEqual
     "emptyReservedName"
@@ -183,19 +195,43 @@ testEnumFieldNumbers = TestCase $ do
   assertEqual
     "belowMin"
     False
-    (isRight (parse enumNumber "" "-1"))
+    (isRight (parse enumNumber "" "-2147483649"))
   assertEqual
     "min"
+    (-2147483648)
+    (fromRight 1 (parse enumNumber "" "-2147483648"))
+  assertEqual
+    "zero"
     0
     (fromRight 1 (parse enumNumber "" "0"))
   assertEqual
+    "negative"
+    (-1)
+    (fromRight 1 (parse enumNumber "" "-1"))
+  assertEqual
+    "space after sign"
+    (-1)
+    (fromRight 1 (parse enumNumber "" "- 1"))
+  assertEqual
+    "sign only"
+    False
+    (isRight (parse enumNumber "" "-"))
+  assertEqual
+    "double sign"
+    False
+    (isRight (parse enumNumber "" "--1"))
+  assertEqual
+    "plus sign"
+    False
+    (isRight (parse enumNumber "" "+1"))
+  assertEqual
     "max"
-    0xFFFFFFFF
-    (fromRight 0 (parse enumNumber "" "4294967295"))
+    2147483647
+    (fromRight 0 (parse enumNumber "" "2147483647"))
   assertEqual
     "aboveMax"
     False
-    (isRight (parse enumNumber "" "4294967296"))
+    (isRight (parse enumNumber "" "2147483648"))
   assertEqual
     "wayAboveMax"
     False

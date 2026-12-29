@@ -239,7 +239,7 @@ testAccepted = TestCase $ do
   assertParses
     "newline after final service"
     "service S { rpc Get(A) returns (B); }\n"
-    emptyProtobuf {services = [Service "S" [RPC "Get" (RequestType "A") (ReplyType "B")]]}
+    emptyProtobuf {services = [Service "S" [RPC "Get" (RequestType "A") (ReplyType "B") []]]}
   assertParses
     "dot in import directory"
     "import \"v1.2/foo.proto\";"
