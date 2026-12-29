@@ -28,7 +28,7 @@ extend google.protobuf.OneofOptions {
 }
 
 message Book {
-  reserved 19000 to 19002, 0x7530 to 30010;
+  reserved 19000 to 19999, 0x7530 to max;
   ;
   string id = 0x1 [(weight) = -5, (tags) = "a\t\"b\"", (tags) = 'c' "d"];
   map<bool, string> flags = 010;

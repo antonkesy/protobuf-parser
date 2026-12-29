@@ -1,6 +1,7 @@
 module Unit.Text.Protobuf.Parser (allTests) where
 
 import Data.Either (fromRight, isRight)
+import System.Timeout (timeout)
 import Test.HUnit
 import Text.Protobuf.Parser
 import Text.Protobuf.Types
@@ -11,7 +12,8 @@ allTests =
     TestLabel "splittedDefinitions" testSplittedDefinitions,
     TestLabel "comments" testComments,
     TestLabel "accepted" testAccepted,
-    TestLabel "rejected" testRejected
+    TestLabel "rejected" testRejected,
+    TestLabel "many definitions" testManyDefinitions
   ]
 
 defaultTestProto :: Protobuf
@@ -277,7 +279,7 @@ testAccepted = TestCase $ do
   assertParses
     "spaces around range separators"
     "message A { reserved 1 to 3 , 5 , 19500; }"
-    emptyProtobuf {messages = [Message "A" [MessageReserved (ReservedMessageNumbers [1, 2, 3, 5, 19500])]]}
+    emptyProtobuf {messages = [Message "A" [MessageReserved (ReservedMessageNumbers [ReservedRange 1 3, ReservedRange 5 5, ReservedRange 19500 19500])]]}
 
 testRejected :: Test
 testRejected =
@@ -310,6 +312,10 @@ testRejected =
             ("rpc without request type", "service S { rpc Get() returns (B); }"),
             ("no space after oneof", "message A { oneofx { int32 b = 1; } }"),
             ("syntax after another definition", "message A {} syntax = \"proto3\";"),
+            ("syntax after package", "package a; syntax = \"proto3\";"),
+            ("duplicate syntax with definitions between", "syntax = \"proto3\"; message A {} syntax = \"proto3\";"),
+            ("duplicate package", "package a; package a;"),
+            ("duplicate package with definitions between", "package a; message A {} enum E { B = 0; } package b;"),
             ("option without name", "option () = 1;"),
             ("option without value", "option a = ;"),
             ("unclosed message value", "option a = { b: 1;"),
@@ -336,3 +342,17 @@ testRejected =
             ("descending reserved enum range", "enum A { B = 0; reserved 5 to 3; }")
           ]
     ]
+
+-- Runs into the timeout if the run time is quadratic, otherwise takes about a second
+testManyDefinitions :: Test
+testManyDefinitions = TestCase $ do
+  let names = ["M" ++ show n | n <- [1 .. 50000 :: Int]]
+      input = "syntax = \"proto3\"; package a;" ++ concat ["message " ++ n ++ " {}" | n <- names]
+      expected =
+        emptyProtobuf
+          { syntax = Just Proto3,
+            package = Just "a",
+            messages = [Message n [] | n <- names]
+          }
+  result <- timeout 30000000 (return $! either (const False) (== expected) (parseProtobuf input))
+  assertEqual "all definitions in order, in time" (Just True) result

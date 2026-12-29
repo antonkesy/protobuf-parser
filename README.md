@@ -58,7 +58,6 @@ Therefore, not all features are complete or correct:
 - Only proto3 syntax is supported, neither proto2 nor editions
 - Only the syntax is checked, e.g. undefined types, unknown options or duplicate field numbers are not reported
 - Import paths have to end with `.proto`
-- Reserved ranges are expanded to a list of all numbers
 
 ## Grammar
 

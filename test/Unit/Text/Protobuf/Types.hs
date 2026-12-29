@@ -167,3 +167,15 @@ testPretty = TestCase $ do
     "extend"
     "extend A {\n  map<bool, B> b = 1\n}"
     (render (Extend "A" [ImplicitMessageField (Map BoolKey (MapName "B")) "b" 1 []]))
+  assertEqual
+    "reserved message numbers"
+    "reserved 1, 3 to 5, 1000 to 536870911"
+    ( render
+        ( MessageReserved
+            (ReservedMessageNumbers [ReservedRange 1 1, ReservedRange 3 5, ReservedRange 1000 536870911])
+        )
+    )
+  assertEqual
+    "reserved enum numbers"
+    "reserved -5 to -3, 0"
+    (render (EnumReserved (ReservedEnumNumbers [ReservedRange (-5) (-3), ReservedRange 0 0])))
