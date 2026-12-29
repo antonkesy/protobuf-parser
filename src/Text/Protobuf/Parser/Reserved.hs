@@ -20,15 +20,15 @@ reservedNames =
         Left _ -> fail "Reserved name is not a valid name"
 
 -- | Takes the parser for a single number and for the end of a range
-reservedNumbers :: (Integral a) => Parser a -> Parser a -> Parser [a]
+reservedNumbers :: (Ord a) => Parser a -> Parser a -> Parser [ReservedRange a]
 reservedNumbers single rangeEnd =
-  concat <$> (numbers `sepBy1` char ',')
+  numbers `sepBy1` char ','
   where
     numbers = do
       l <- spaces' *> single <* spaces'
-      option [l] (range l) <* spaces'
+      option (ReservedRange l l) (range l) <* spaces'
     range l = do
       r <- keyword "to" *> spaces' *> rangeEnd
       if l <= r
-        then return [l .. r]
+        then return (ReservedRange l r)
         else fail "Range start is greater than its end"

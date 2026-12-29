@@ -4,7 +4,8 @@ module Text.Protobuf.Parser
   )
 where
 
-import Text.Parsec
+import Control.Applicative ((<|>))
+import Text.Parsec hiding ((<|>))
 import Text.Parsec.String
 import Text.Protobuf.Parser.Enum
 import Text.Protobuf.Parser.Import
@@ -25,19 +26,31 @@ parseProtoFile filePath = do
   return (parse protoValue filePath contents)
 
 protoValue :: Parser Protobuf
-protoValue = do
-  protoValue' emptyProtobuf
+protoValue = protoValue' emptyProtobuf
 
+-- | Parses all remaining definitions.
+--
+-- The argument only holds what is needed to check the next definition: the
+-- syntax and package so far, and the previous definition. Merging from the end
+-- keeps the run time linear, as every definition is prepended to the rest.
 protoValue' :: Protobuf -> Parser Protobuf
-protoValue' old =
-  spaces' *> emptyStatements *> ((eof >> return old) <|> (definition >>= protoValue'))
+protoValue' previous =
+  spaces' *> emptyStatements *> ((eof >> return emptyProtobuf) <|> (definition >>= continue))
   where
+    continue new =
+      Text.Protobuf.Types.merge new
+        <$> protoValue'
+          new
+            { syntax = syntax new <|> syntax previous,
+              package = package new <|> package previous
+            }
     definition =
-      try (parsePackage' old)
-        <|> try (parseImport' old)
-        <|> try (parseEnum' old)
-        <|> try (parseMessage' old)
-        <|> try (parseExtend' old)
-        <|> try (parseOption' old)
-        <|> try (parseSyntax' old)
-        <|> try (parseService' old)
+      try (onlyPackage <$> parsePackage' previous)
+        <|> try (parseImport' emptyProtobuf)
+        <|> try (parseEnum' emptyProtobuf)
+        <|> try (parseMessage' emptyProtobuf)
+        <|> try (parseExtend' emptyProtobuf)
+        <|> try (parseOption' emptyProtobuf)
+        <|> try (parseSyntax' previous)
+        <|> try (parseService' emptyProtobuf)
+    onlyPackage p = emptyProtobuf {package = package p}

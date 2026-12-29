@@ -22,11 +22,11 @@ testReservedEnumNumbers = TestCase $ do
     (isRight (parse (reservedNumbers enumNumber enumNumberRange) "" ""))
   assertEqual
     "single"
-    [0]
+    [ReservedRange 0 0]
     (fromRight [] (parse (reservedNumbers enumNumber enumNumberRange) "" "0"))
   assertEqual
     "range"
-    [0, 1, 2]
+    [ReservedRange 0 2]
     (fromRight [] (parse (reservedNumbers enumNumber enumNumberRange) "" "0 to 2"))
 
 emptyDefault :: EnumField
@@ -65,7 +65,7 @@ testEnumFieldParser = TestCase $ do
     (isRight (parse parseEnumField "" "reserved min to 3;"))
   assertEqual
     "negativeReserved"
-    (EnumReserved (ReservedEnumNumbers [-5, -4, -3, -1, 0, 1]))
+    (EnumReserved (ReservedEnumNumbers [ReservedRange (-5) (-3), ReservedRange (-1) 1]))
     (fromRight emptyDefault (parse parseEnumField "" "reserved -5 to -3, -1 to 1;"))
   assertEqual
     "descendingNegativeReserved"
@@ -77,35 +77,35 @@ testEnumFieldParser = TestCase $ do
     (fromRight emptyDefault (parse parseEnumField "" "NEGATIVE = -1 [deprecated = true];"))
   assertEqual
     "multiReserved"
-    (EnumReserved (ReservedEnumNumbers [1, 2]))
+    (EnumReserved (ReservedEnumNumbers [ReservedRange 1 1, ReservedRange 2 2]))
     (fromRight emptyDefault (parse parseEnumField "" "reserved 1, 2;"))
   assertEqual
     "multiReserved"
-    (EnumReserved (ReservedEnumNumbers [1, 3, 5]))
+    (EnumReserved (ReservedEnumNumbers [ReservedRange 1 1, ReservedRange 3 3, ReservedRange 5 5]))
     (fromRight emptyDefault (parse parseEnumField "" "reserved 1, 3, 5;"))
   assertEqual
     "multiReserved"
-    (EnumReserved (ReservedEnumNumbers [1, 2, 3]))
+    (EnumReserved (ReservedEnumNumbers [ReservedRange 1 3]))
     (fromRight emptyDefault (parse parseEnumField "" "reserved 1 to 3;"))
   assertEqual
     "multiReserved"
-    (EnumReserved (ReservedEnumNumbers [0, 1, 2, 3]))
+    (EnumReserved (ReservedEnumNumbers [ReservedRange 0 3]))
     (fromRight emptyDefault (parse parseEnumField "" "reserved 0 to 3;"))
   assertEqual
     "multiReserved"
-    (EnumReserved (ReservedEnumNumbers [2147483646, 2147483647]))
+    (EnumReserved (ReservedEnumNumbers [ReservedRange 2147483646 2147483647]))
     (fromRight emptyDefault (parse parseEnumField "" "reserved 2147483646 to max;"))
   assertEqual
     "singleReserved"
-    (EnumReserved (ReservedEnumNumbers [0]))
+    (EnumReserved (ReservedEnumNumbers [ReservedRange 0 0]))
     (fromRight emptyDefault (parse parseEnumField "" "reserved 0;"))
   assertEqual
     "singleReserved"
-    (EnumReserved (ReservedEnumNumbers [1]))
+    (EnumReserved (ReservedEnumNumbers [ReservedRange 1 1]))
     (fromRight emptyDefault (parse parseEnumField "" "reserved 1;"))
   assertEqual
     "uneven reserved single numbers before range"
-    (EnumReserved (ReservedEnumNumbers [2, 15, 9, 10, 11, 2147483646, 2147483647]))
+    (EnumReserved (ReservedEnumNumbers [ReservedRange 2 2, ReservedRange 15 15, ReservedRange 9 11, ReservedRange 2147483646 2147483647]))
     (fromRight emptyDefault (parse parseEnumField "" "reserved 2, 15, 9 to 11, 2147483646 to max;"))
   -- reserved name --
   assertEqual

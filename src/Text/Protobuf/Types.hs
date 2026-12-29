@@ -123,13 +123,18 @@ data Message
 data ReservedNames = ReservedNames [Name]
   deriving (Show, Eq)
 
+-- | First and last reserved number, which are the same for a single number
+data ReservedRange a
+  = ReservedRange a a
+  deriving (Show, Eq)
+
 data MessageReservedValues
-  = ReservedMessageNumbers [FieldNumber]
+  = ReservedMessageNumbers [ReservedRange FieldNumber]
   | ReservedMessageNames ReservedNames
   deriving (Show, Eq)
 
 data EnumReservedValues
-  = ReservedEnumNumbers [EnumNumber]
+  = ReservedEnumNumbers [ReservedRange EnumNumber]
   | ReservedEnumNames ReservedNames
   deriving (Show, Eq)
 
@@ -198,7 +203,7 @@ emptyProtobuf =
   )
 
 merge' :: [Protobuf] -> Protobuf
-merge' = foldl Text.Protobuf.Types.merge emptyProtobuf
+merge' = foldr Text.Protobuf.Types.merge emptyProtobuf
 
 merge :: Protobuf -> Protobuf -> Protobuf
 merge a b =
@@ -384,10 +389,15 @@ prettyField dt name fieldNum opt =
     <+> pretty fieldNum
     <> (if null opt then emptyDoc else space <> prettyList opt)
 
+instance (Eq a, Pretty a) => Pretty (ReservedRange a) where
+  pretty (ReservedRange l r)
+    | l == r = pretty l
+    | otherwise = pretty l <+> pretty "to" <+> pretty r
+
 instance Pretty MessageReservedValues where
   pretty (ReservedMessageNumbers numbers) =
     pretty "reserved"
-      <+> hsep (map pretty numbers)
+      <+> hsep (punctuate comma (map pretty numbers))
   pretty (ReservedMessageNames (ReservedNames names)) =
     pretty "reserved"
       <+> hsep (map pretty names)
@@ -395,7 +405,7 @@ instance Pretty MessageReservedValues where
 instance Pretty EnumReservedValues where
   pretty (ReservedEnumNumbers numbers) =
     pretty "reserved"
-      <+> hsep (map pretty numbers)
+      <+> hsep (punctuate comma (map pretty numbers))
   pretty (ReservedEnumNames (ReservedNames names)) =
     pretty "reserved"
       <+> hsep (map pretty names)

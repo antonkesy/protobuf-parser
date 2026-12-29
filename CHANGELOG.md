@@ -25,10 +25,12 @@ and this project adheres to the
 - `Service` contains `ServiceField` instead of `RPC`, `RPC` has a list of options
 - `EnumNumber` is `Int32` instead of `Word32`
 - `MapKey` has a new constructor `BoolKey`
+- Reserved numbers are a list of `ReservedRange` instead of all single numbers
 
 ### Fixed
 
 - Reject invalid map keys, labels and maps in `oneof`, labels on maps, empty `oneof`,
   `min` in reserved ranges and `syntax` after other definitions
+- Parse time no longer grows quadratically with the number of definitions
 
 ## 0.1.0.0 - YYYY-MM-DD

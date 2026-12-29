@@ -139,13 +139,10 @@ testFiles = TestCase $ do
                 [ EnumOption (Option "allow_alias" (BoolValue True)),
                   EnumReserved
                     ( ReservedEnumNumbers
-                        [ 2,
-                          15,
-                          9,
-                          10,
-                          11,
-                          2147483646,
-                          2147483647
+                        [ ReservedRange 2 2,
+                          ReservedRange 15 15,
+                          ReservedRange 9 11,
+                          ReservedRange 2147483646 2147483647
                         ]
                     ),
                   EnumValue "DATA_UNSPECIFIED" 0 [],
@@ -223,7 +220,7 @@ testLibrary = TestCase $ do
           enums =
             [ Text.Protobuf.Types.Enum
                 "Genre"
-                [ EnumReserved (ReservedEnumNumbers [5, 7, 8, 9]),
+                [ EnumReserved (ReservedEnumNumbers [ReservedRange 5 5, ReservedRange 7 9]),
                   EnumReserved (ReservedEnumNames (ReservedNames ["GENRE_OLD", "GENRE_OLDER"])),
                   EnumValue "GENRE_UNSPECIFIED" 0 [],
                   EnumValue "GENRE_INVALID" (-1) [],
@@ -234,7 +231,7 @@ testLibrary = TestCase $ do
             [ Message "GetBookRequest" [field (Scalar StringType) "id" 1],
               Message
                 "Book"
-                [ MessageReserved (ReservedMessageNumbers [2, 15, 9, 10, 11]),
+                [ MessageReserved (ReservedMessageNumbers [ReservedRange 2 2, ReservedRange 15 15, ReservedRange 9 11]),
                   MessageReserved (ReservedMessageNames (ReservedNames ["foo", "bar"])),
                   EnumMessageField
                     (Text.Protobuf.Types.Enum "State" [EnumValue "STATE_UNSPECIFIED" 0 []]),
@@ -306,7 +303,7 @@ testOptions = TestCase $ do
                 ],
               Message
                 "Book"
-                [ MessageReserved (ReservedMessageNumbers ([19000 .. 19002] ++ [30000 .. 30010])),
+                [ MessageReserved (ReservedMessageNumbers [ReservedRange 19000 19999, ReservedRange 30000 536870911]),
                   ImplicitMessageField
                     (Scalar StringType)
                     "id"

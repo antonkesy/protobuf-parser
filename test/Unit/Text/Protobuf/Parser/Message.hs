@@ -38,7 +38,7 @@ testMessageReservedProto :: Message
 testMessageReservedProto =
   Message
     "Foo"
-    [ MessageReserved (ReservedMessageNumbers [1, 2])
+    [ MessageReserved (ReservedMessageNumbers [ReservedRange 1 1, ReservedRange 2 2])
     ]
 
 testOptional :: String
@@ -183,7 +183,7 @@ testReservedRangeProto =
   Message
     "Foo"
     [ MessageReserved
-        (ReservedMessageNumbers [2, 3, 4, 536870909, 536870910, 536870911])
+        (ReservedMessageNumbers [ReservedRange 2 4, ReservedRange 536870909 536870911])
     ]
 
 testSimple :: Test
