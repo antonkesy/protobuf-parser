@@ -85,6 +85,7 @@ test-suite protobuf-parser-test
       Unit.Text.Protobuf.Parser.Service
       Unit.Text.Protobuf.Parser.Syntax
       Unit.Text.Protobuf.Parser.Type
+      Unit.Text.Protobuf.Types
       Paths_protobuf_parser
   autogen-modules:
       Paths_protobuf_parser

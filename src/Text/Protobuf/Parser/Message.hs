@@ -52,7 +52,7 @@ parseMessageField =
            <|> try (repeatedField <* fieldSeparator)
            <|> try (reservedField <* fieldSeparator)
            <|> try oneofField
-           <|> (OptionMessageField <$> try parseOption <* fieldSeparator)
+           <|> (OptionMessageField <$> try parseOption <* spaces')
            <|> (EnumMessageField <$> try parseEnum)
            <|> (NestedMessage <$> try parseMessage)
        )
@@ -71,7 +71,9 @@ parseMessageField =
           )
     implicitField =
       ImplicitMessageField
-        <$> (try parseMap <|> parseDataType)
+        <$> ( notFollowedBy (keyword "option") -- always starts an option
+                *> (try parseMap <|> parseDataType)
+            )
         <*> fieldName
         <*> fieldNumber
         <*> fieldOptions
@@ -102,7 +104,7 @@ parseMessageField =
     oneofField =
       OneOfMessageField
         <$> ( string "oneof"
-                *> spaces'
+                *> spaces1
                 *> protoName
             )
         <*> ( spaces'

@@ -17,6 +17,7 @@ reservedNames =
           *> char '\"'
           *> protoName
           <* char '\"'
+          <* spaces'
       )
       `sepBy1` char ','
 
@@ -25,12 +26,11 @@ reservedNumbers single range =
   concat <$> try (numbers `sepBy1` char ',')
   where
     numbers =
-      try
-        ( (\l r -> [l .. r])
-            <$> (spaces' *> range)
-            <* spaces'
-            <* string "to"
-            <* spaces'
-            <*> range
-        )
+      try ascendingRange
         <|> ((: []) <$> try (spaces' *> single <* spaces'))
+    ascendingRange = do
+      l <- spaces' *> range <* spaces' <* string "to" <* spaces'
+      r <- range
+      if l <= r
+        then return [l .. r]
+        else fail "Range start is greater than its end"

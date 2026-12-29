@@ -33,7 +33,7 @@ parseImport =
     *> spaces1
     *> (char '"' <?> "Expected '\"' after import keyword")
     *> ( (++ pathExtension)
-           <$> (anyChar `manyTill` string (pathExtension ++ "\""))
+           <$> (anyChar `manyTill` try (string (pathExtension ++ "\"")))
        )
     <* spaces'
     <* char ';'
