@@ -11,29 +11,17 @@ where
 
 import Text.Parsec
 import Text.Parsec.String
+import Text.Protobuf.Parser.Literal (parseInt)
 import Text.Protobuf.Parser.Option
 import Text.Protobuf.Parser.Reserved
-import Text.Protobuf.Parser.Space (spaces', spaces1)
+import Text.Protobuf.Parser.Space (emptyStatements, spaces', spaces1)
 import Text.Protobuf.Parser.Type
 import Text.Protobuf.Types
 
 parseEnum' :: Protobuf -> Parser Protobuf
 parseEnum' p = do
   x <- parseEnum
-  return
-    ( Text.Protobuf.Types.merge
-        p
-        ( Protobuf
-            { syntax = Nothing,
-              package = Nothing,
-              imports = [],
-              options = [],
-              enums = [x],
-              messages = [],
-              services = []
-            }
-        )
-    )
+  return (Text.Protobuf.Types.merge p emptyProtobuf {enums = [x]})
 
 parseEnum :: Parser Text.Protobuf.Types.Enum
 parseEnum =
@@ -46,14 +34,14 @@ parseEnum =
     <*> ( spaces'
             *> char '{'
             *> spaces'
+            *> emptyStatements
             *> fields
-            <* spaces'
             <* char '}'
             <* spaces'
         )
   where
     name = protoName
-    fields = many1 (try parseEnumField)
+    fields = many1 (try parseEnumField <* spaces' <* emptyStatements)
 
 parseEnumField :: Parser EnumField
 parseEnumField =
@@ -87,7 +75,7 @@ parseEnumField =
     optionField = EnumOption <$> parseOption
     reservedField =
       EnumReserved
-        <$> ( string "reserved"
+        <$> ( keyword "reserved"
                 *> spaces'
                 *> reservedValues
             )
@@ -96,7 +84,7 @@ enumNumber :: Parser EnumNumber
 enumNumber =
   do
     sign <- option id (negate <$ (char '-' *> spaces'))
-    n <- sign . read <$> many1 digit
+    n <- sign <$> parseInt
     if n >= toInteger (minBound :: EnumNumber) && n <= toInteger (maxBound :: EnumNumber)
       then return (fromInteger n)
       else fail "Number not in valid range"
@@ -104,5 +92,4 @@ enumNumber =
 enumNumberRange :: Parser EnumNumber
 enumNumberRange =
   enumNumber
-    <|> try (string "min" >> return 0)
-    <|> try (string "max" >> return maxBound)
+    <|> (maxBound <$ keyword "max")

@@ -1,6 +1,8 @@
 module Text.Protobuf.Types (module Text.Protobuf.Types) where
 
+import Data.Char (ord)
 import Data.Int (Int32)
+import Numeric (showOct)
 import Prettyprinter
 
 type FieldNumber = Int
@@ -20,6 +22,16 @@ type EnumName = String
 type RPCName = String
 
 type ImportPath = String
+
+data ImportType
+  = DefaultImport
+  | PublicImport
+  | WeakImport
+  deriving (Show, Eq)
+
+data Import
+  = Import ImportType ImportPath
+  deriving (Show, Eq)
 
 type Comment = String
 
@@ -54,6 +66,7 @@ data ScalarType
 data MapKey
   = StringKey String
   | IntKey IntType
+  | BoolKey
   deriving (Show, Eq)
 
 newtype MapValue
@@ -70,6 +83,16 @@ data OptionValue
   = StringValue String
   | BoolValue Bool
   | CompoundValue Name
+  | IntValue Integer
+  | FloatValue Double
+  | MessageValue [MessageValueField]
+  | -- | Only inside of a 'MessageValue'
+    ListValue [OptionValue]
+  deriving (Show, Eq)
+
+-- | Extension names keep their brackets, e.g. "[foo.bar]"
+data MessageValueField
+  = MessageValueField Name OptionValue
   deriving (Show, Eq)
 
 data FieldOption
@@ -86,6 +109,11 @@ data MessageField
   | EnumMessageField Text.Protobuf.Types.Enum
   | OptionMessageField Option
   | NestedMessage Message
+  | ExtendMessageField Extend
+  deriving (Show, Eq)
+
+data Extend
+  = Extend MessageName [MessageField]
   deriving (Show, Eq)
 
 data Message
@@ -146,10 +174,11 @@ data Syntax
 data Protobuf = Protobuf
   { syntax :: Maybe Syntax,
     package :: Maybe String,
-    imports :: [ImportPath],
+    imports :: [Import],
     options :: [Option],
     enums :: [Text.Protobuf.Types.Enum],
     messages :: [Message],
+    extends :: [Extend],
     services :: [Service]
   }
   deriving (Show, Eq)
@@ -163,6 +192,7 @@ emptyProtobuf =
         options = [],
         enums = [],
         messages = [],
+        extends = [],
         services = []
       }
   )
@@ -179,6 +209,7 @@ merge a b =
       options = options a ++ options b,
       enums = enums a ++ enums b,
       messages = messages a ++ messages b,
+      extends = extends a ++ extends b,
       services = services a ++ services b
     }
   where
@@ -206,7 +237,23 @@ instance Pretty Protobuf where
         indent 2 (pretty "options =" <+> pretty (options protobuf) <> pretty ","),
         indent 2 (pretty "enums =" <+> pretty (enums protobuf) <> pretty ","),
         indent 2 (pretty "messages =" <+> pretty (messages protobuf) <> pretty ","),
+        indent 2 (pretty "extends =" <+> pretty (extends protobuf) <> pretty ","),
         indent 2 (pretty "services =" <+> pretty (services protobuf)),
+        pretty "}"
+      ]
+
+instance Pretty Import where
+  pretty (Import DefaultImport path) = pretty path
+  pretty (Import PublicImport path) = pretty "public" <+> pretty path
+  pretty (Import WeakImport path) = pretty "weak" <+> pretty path
+
+instance Pretty Extend where
+  pretty (Extend name fields) =
+    vsep
+      [ pretty "extend"
+          <+> pretty name
+          <+> pretty "{",
+        indent 2 (vsep (map pretty fields)),
         pretty "}"
       ]
 
@@ -256,13 +303,40 @@ instance Pretty FieldOption where
       ]
 
 instance Pretty OptionValue where
-  pretty (StringValue s) = dquotes (pretty s)
+  pretty (StringValue s) = dquotes (pretty (concatMap escapeChar s))
   pretty (BoolValue b) = pretty b
   pretty (CompoundValue name) = pretty name
+  pretty (IntValue n) = pretty n
+  pretty (FloatValue n)
+    | isNaN n = pretty "nan"
+    | isInfinite n = pretty (if n < 0 then "-inf" else "inf")
+    | otherwise = pretty n
+  pretty (MessageValue []) = pretty "{}"
+  pretty (MessageValue fields) =
+    pretty "{" <+> hsep (punctuate comma (map pretty fields)) <+> pretty "}"
+  pretty (ListValue values) =
+    brackets (hsep (punctuate comma (map pretty values)))
+
+instance Pretty MessageValueField where
+  pretty (MessageValueField name value) =
+    pretty name <> pretty ":" <+> pretty value
+
+escapeChar :: Char -> String
+escapeChar '"' = "\\\""
+escapeChar '\\' = "\\\\"
+escapeChar '\n' = "\\n"
+escapeChar '\r' = "\\r"
+escapeChar '\t' = "\\t"
+escapeChar c
+  | ord c < 32 || ord c == 127 = '\\' : replicate (3 - length octal) '0' ++ octal
+  | otherwise = [c]
+  where
+    octal = showOct (ord c) ""
 
 instance Pretty MapKey where
   pretty (StringKey s) = pretty s
   pretty (IntKey intType) = pretty intType
+  pretty BoolKey = pretty "bool"
 
 instance Pretty MapValue where
   pretty (MapName name) = pretty name
@@ -299,6 +373,8 @@ instance Pretty MessageField where
     pretty enum
   pretty (NestedMessage msg) =
     pretty msg
+  pretty (ExtendMessageField extend) =
+    pretty extend
 
 prettyField :: Doc ann -> Name -> FieldNumber -> [FieldOption] -> Doc ann
 prettyField dt name fieldNum opt =

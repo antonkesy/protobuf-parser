@@ -12,6 +12,7 @@ allTests =
   [ TestLabel "fileTest" testFiles,
     TestLabel "chat" testChat,
     TestLabel "library" testLibrary,
+    TestLabel "options" testOptions,
     TestLabel "prettyPrint" testPrettyPrint
   ]
 
@@ -68,7 +69,7 @@ testFiles = TestCase $ do
     ( Protobuf
         { syntax = Nothing,
           package = Nothing,
-          imports = ["foo.proto"],
+          imports = [Import DefaultImport "foo.proto"],
           options = [],
           enums = [],
           messages =
@@ -86,6 +87,7 @@ testFiles = TestCase $ do
                     []
                 ]
             ],
+          extends = [],
           services = []
         }
     )
@@ -94,7 +96,7 @@ testFiles = TestCase $ do
     ( Protobuf
         { syntax = Nothing,
           package = Just "foobar",
-          imports = ["foo.proto", "bar.proto"],
+          imports = [Import DefaultImport "foo.proto", Import DefaultImport "bar.proto"],
           options = [],
           enums = [],
           messages =
@@ -120,6 +122,7 @@ testFiles = TestCase $ do
                     []
                 ]
             ],
+          extends = [],
           services = []
         }
     )
@@ -157,6 +160,7 @@ testFiles = TestCase $ do
                 ]
             ],
           messages = [],
+          extends = [],
           services = []
         }
     )
@@ -208,8 +212,8 @@ testLibrary = TestCase $ do
         { syntax = Just Proto3,
           package = Just "example.library.v1",
           imports =
-            [ "google/protobuf/empty.proto",
-              "google/protobuf/timestamp.proto"
+            [ Import DefaultImport "google/protobuf/empty.proto",
+              Import DefaultImport "google/protobuf/timestamp.proto"
             ],
           options =
             [ Option "java_package" (StringValue "com.example.library"),
@@ -259,6 +263,7 @@ testLibrary = TestCase $ do
                   field (Compound "google.protobuf.Timestamp") "created" 536870911
                 ]
             ],
+          extends = [],
           services =
             [ Service
                 "Library"
@@ -277,3 +282,88 @@ testLibrary = TestCase $ do
 
 field :: DataType -> Name -> FieldNumber -> MessageField
 field dataType name number = ImplicitMessageField dataType name number []
+
+testOptions :: Test
+testOptions = TestCase $ do
+  assertProtoFile
+    "options"
+    ( emptyProtobuf
+        { syntax = Just Proto3,
+          package = Just "example.options",
+          imports =
+            [ Import PublicImport "google/protobuf/any.proto",
+              Import WeakImport "google/protobuf/duration.proto",
+              Import DefaultImport "google/protobuf/descriptor.proto"
+            ],
+          messages =
+            [ Message
+                "Rule"
+                [ field (Scalar StringType) "get" 1,
+                  RepeatedMessageField (Scalar (IntType Int32)) "codes" 2 [],
+                  field (Scalar (FloatType Double)) "ratio" 3,
+                  field (Compound "Rule") "inner" 4,
+                  RepeatedMessageField (Compound "Rule") "more" 5 []
+                ],
+              Message
+                "Book"
+                [ MessageReserved (ReservedMessageNumbers ([19000 .. 19002] ++ [30000 .. 30010])),
+                  ImplicitMessageField
+                    (Scalar StringType)
+                    "id"
+                    1
+                    [ FieldOption "(weight)" (IntValue (-5)),
+                      FieldOption "(tags)" (StringValue "a\t\"b\""),
+                      FieldOption "(tags)" (StringValue "cd")
+                    ],
+                  field (Map BoolKey (MapName "string")) "flags" 8,
+                  OneOfMessageField
+                    "kind"
+                    [ OptionMessageField (Option "(exclusive)" (BoolValue False)),
+                      field (Scalar (IntType Int32)) "a" 2
+                    ]
+                ]
+            ],
+          extends =
+            [ Extend "google.protobuf.MethodOptions" [field (Compound "Rule") "http" 50001],
+              Extend
+                "google.protobuf.FieldOptions"
+                [ OptionalMessageField (Scalar (IntType SInt32)) "weight" 50001 [],
+                  RepeatedMessageField (Scalar StringType) "tags" 50002 []
+                ],
+              Extend "google.protobuf.OneofOptions" [field (Scalar BoolType) "exclusive" 50001]
+            ],
+          services =
+            [ Service
+                "Library"
+                [ RPC
+                    "GetBook"
+                    (RequestType "Book")
+                    (ReplyType "Book")
+                    [ Option "(http)" (MessageValue httpRule),
+                      Option "(http).ratio" (FloatValue 0.25)
+                    ]
+                ]
+            ]
+        }
+    )
+  where
+    httpRule =
+      [ MessageValueField "get" (StringValue "/v1/{id=books/*}"),
+        MessageValueField "codes" (ListValue [IntValue 200, IntValue 404]),
+        MessageValueField
+          "inner"
+          ( MessageValue
+              [ MessageValueField "ratio" (FloatValue 1500),
+                MessageValueField
+                  "inner"
+                  (MessageValue [MessageValueField "ratio" (FloatValue (-(1 / 0)))])
+              ]
+          ),
+        MessageValueField
+          "more"
+          ( ListValue
+              [ MessageValue [MessageValueField "get" (StringValue "x")],
+                MessageValue []
+              ]
+          )
+      ]

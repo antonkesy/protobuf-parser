@@ -205,8 +205,8 @@ testMap = TestCase $ do
     (isRight (parse parseMap "" "map"))
   assertEqual
     "Simple"
-    (Map (StringKey "T") (MapName "V"))
-    (fromRight defaulTestMap (parse parseMap "" "map<T,V>"))
+    (Map (StringKey "string") (MapName "V"))
+    (fromRight defaulTestMap (parse parseMap "" "map<string,V>"))
   assertEqual
     "Simple"
     (Map (IntKey Int32) (MapName "V"))
@@ -224,6 +224,14 @@ testMap = TestCase $ do
     (Map (StringKey "string") (MapName "google.protobuf.Any"))
     (fromRight defaulTestMap (parse parseMap "" "map<string, google.protobuf.Any>"))
   assertEqual
+    "bool key"
+    (Map BoolKey (MapName "V"))
+    (fromRight defaulTestMap (parse parseMap "" "map<bool,V>"))
+  assertEqual
+    "invalid keys"
+    [False, False, False, False]
+    (map (isRight . parse parseMap "") ["map<T,V>", "map<float,V>", "map<double,V>", "map<bytes,V>"])
+  assertEqual
     "not a map"
     False
     (isRight (parse parseMap "" "mapping<T,V>"))
@@ -234,8 +242,10 @@ testCustomName = TestCase $ do
     "empty"
     False
     (isRight (parse parseCustomName "" ""))
-  -- TODO: has to have at least 1 char
-  -- assertEqual "empty" False (isRight (parse parseCustomName "" "()"))
+  assertEqual
+    "no name"
+    False
+    (isRight (parse parseCustomName "" "()"))
   assertEqual
     "Simple"
     "(foo)"

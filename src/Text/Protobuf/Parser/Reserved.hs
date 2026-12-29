@@ -11,26 +11,24 @@ import Text.Protobuf.Types
 
 reservedNames :: Parser ReservedNames
 reservedNames =
-  ReservedNames
-    <$> try
-      ( spaces'
-          *> char '\"'
-          *> protoName
-          <* char '\"'
-          <* spaces'
-      )
-      `sepBy1` char ','
-
-reservedNumbers :: (Integral a) => Parser a -> Parser a -> Parser [a]
-reservedNumbers single range =
-  concat <$> try (numbers `sepBy1` char ',')
+  ReservedNames <$> ((spaces' *> name) `sepBy1` char ',')
   where
-    numbers =
-      try ascendingRange
-        <|> ((: []) <$> try (spaces' *> single <* spaces'))
-    ascendingRange = do
-      l <- spaces' *> range <* spaces' <* string "to" <* spaces'
-      r <- range
+    name = do
+      s <- parseString
+      case parse (protoName <* eof) "" s of
+        Right _ -> return s
+        Left _ -> fail "Reserved name is not a valid name"
+
+-- | Takes the parser for a single number and for the end of a range
+reservedNumbers :: (Integral a) => Parser a -> Parser a -> Parser [a]
+reservedNumbers single rangeEnd =
+  concat <$> (numbers `sepBy1` char ',')
+  where
+    numbers = do
+      l <- spaces' *> single <* spaces'
+      option [l] (range l) <* spaces'
+    range l = do
+      r <- keyword "to" *> spaces' *> rangeEnd
       if l <= r
         then return [l .. r]
         else fail "Range start is greater than its end"

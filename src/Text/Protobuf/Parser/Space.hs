@@ -2,6 +2,7 @@ module Text.Protobuf.Parser.Space
   ( space',
     spaces',
     spaces1,
+    emptyStatements,
   )
 where
 
@@ -22,3 +23,7 @@ spaces' = skipMany space'
 
 spaces1 :: Parser ()
 spaces1 = skipMany1 space'
+
+-- | Any number of ';' without a statement
+emptyStatements :: Parser ()
+emptyStatements = skipMany (char ';' *> spaces')

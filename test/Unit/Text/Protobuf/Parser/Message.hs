@@ -138,7 +138,7 @@ testMapField :: String
 testMapField =
   "message Foo {\
   \map<string, Bar> foo = 1;\
-  \optional map<sint64, Bar> bar = 2;\
+  \map<sint64, Bar> bar = 2;\
   \sint64 baz = 3;\
   \}"
 
@@ -147,7 +147,7 @@ testMapFieldProto =
   Message
     "Foo"
     [ ImplicitMessageField (Map (StringKey "string") (MapName "Bar")) "foo" 1 [],
-      OptionalMessageField (Map (IntKey SInt64) (MapName "Bar")) "bar" 2 [],
+      ImplicitMessageField (Map (IntKey SInt64) (MapName "Bar")) "bar" 2 [],
       ImplicitMessageField (Scalar (IntType SInt64)) "baz" 3 []
     ]
 

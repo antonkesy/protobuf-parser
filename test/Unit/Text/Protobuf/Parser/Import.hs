@@ -4,15 +4,15 @@ import Data.Either (fromRight, isRight)
 import Test.HUnit
 import Text.Parsec (parse)
 import Text.Protobuf.Parser.Import
-import Text.Protobuf.Types (ImportPath)
+import Text.Protobuf.Types
 
 allTests :: [Test]
 allTests =
   [ TestLabel "import" testImport
   ]
 
-testDefault :: ImportPath
-testDefault = "TestDefault"
+testDefault :: Import
+testDefault = Import DefaultImport "TestDefault"
 
 simplePath :: ImportPath
 simplePath = "path.proto"
@@ -44,13 +44,29 @@ testImport = TestCase $ do
     (isRight (parse parseImport "" "import \"path.proto\""))
   assertEqual
     "missing proto"
-    simplePath
+    (Import DefaultImport simplePath)
     (fromRight testDefault (parse parseImport "" ("import \"" ++ simplePath ++ "\";")))
   assertEqual
     "simple path"
-    simplePath
+    (Import DefaultImport simplePath)
     (fromRight testDefault (parse parseImport "" ("import \"" ++ simplePath ++ "\";")))
   assertEqual
     "complex path"
-    complexPath
+    (Import DefaultImport complexPath)
     (fromRight testDefault (parse parseImport "" ("import \"" ++ complexPath ++ "\";")))
+  assertEqual
+    "public"
+    (Import PublicImport simplePath)
+    (fromRight testDefault (parse parseImport "" "import public \"path.proto\";"))
+  assertEqual
+    "weak"
+    (Import WeakImport simplePath)
+    (fromRight testDefault (parse parseImport "" "import weak 'path.proto';"))
+  assertEqual
+    "public and weak"
+    False
+    (isRight (parse parseImport "" "import public weak \"path.proto\";"))
+  assertEqual
+    "split path"
+    (Import DefaultImport complexPath)
+    (fromRight testDefault (parse parseImport "" "import \"google/protobuf/\" \"descriptor.proto\";"))

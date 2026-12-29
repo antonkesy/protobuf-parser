@@ -12,7 +12,7 @@ import Text.Protobuf.Parser.Message
 import Text.Protobuf.Parser.Option
 import Text.Protobuf.Parser.Package
 import Text.Protobuf.Parser.Service
-import Text.Protobuf.Parser.Space (spaces')
+import Text.Protobuf.Parser.Space (emptyStatements, spaces')
 import Text.Protobuf.Parser.Syntax
 import Text.Protobuf.Types
 
@@ -30,13 +30,14 @@ protoValue = do
 
 protoValue' :: Protobuf -> Parser Protobuf
 protoValue' old =
-  spaces' *> ((eof >> return old) <|> (definition >>= protoValue'))
+  spaces' *> emptyStatements *> ((eof >> return old) <|> (definition >>= protoValue'))
   where
     definition =
       try (parsePackage' old)
         <|> try (parseImport' old)
         <|> try (parseEnum' old)
         <|> try (parseMessage' old)
+        <|> try (parseExtend' old)
         <|> try (parseOption' old)
         <|> try (parseSyntax' old)
         <|> try (parseService' old)
