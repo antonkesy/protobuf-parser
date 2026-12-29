@@ -1,6 +1,6 @@
 module Unit.Text.Protobuf.Types (allTests) where
 
-import Control.Exception (ErrorCall, evaluate, try)
+import Control.Exception (ErrorCall (ErrorCall), evaluate, try)
 import Prettyprinter (Pretty (pretty), defaultLayoutOptions, layoutPretty)
 import Prettyprinter.Render.String (renderString)
 import Test.HUnit
@@ -17,10 +17,11 @@ protoA :: Protobuf
 protoA =
   emptyProtobuf
     { syntax = Just Proto3,
-      imports = ["a.proto"],
+      imports = [Import DefaultImport "a.proto"],
       options = [Option "a" (BoolValue True)],
       enums = [Text.Protobuf.Types.Enum "EA" [EnumValue "A" 0 []]],
       messages = [Message "MA" []],
+      extends = [Extend "XA" []],
       services = [Service "SA" []]
     }
 
@@ -28,10 +29,11 @@ protoB :: Protobuf
 protoB =
   emptyProtobuf
     { package = Just "b",
-      imports = ["b.proto"],
+      imports = [Import DefaultImport "b.proto"],
       options = [Option "b" (BoolValue False)],
       enums = [Text.Protobuf.Types.Enum "EB" [EnumValue "B" 0 []]],
       messages = [Message "MB" []],
+      extends = [Extend "XB" []],
       services = [Service "SB" []]
     }
 
@@ -46,13 +48,14 @@ testMerge = TestCase $ do
     ( Protobuf
         { syntax = Just Proto3,
           package = Just "b",
-          imports = ["a.proto", "b.proto"],
+          imports = [Import DefaultImport "a.proto", Import DefaultImport "b.proto"],
           options = [Option "a" (BoolValue True), Option "b" (BoolValue False)],
           enums =
             [ Text.Protobuf.Types.Enum "EA" [EnumValue "A" 0 []],
               Text.Protobuf.Types.Enum "EB" [EnumValue "B" 0 []]
             ],
           messages = [Message "MA" [], Message "MB" []],
+          extends = [Extend "XA" [], Extend "XB" []],
           services = [Service "SA" [], Service "SB" []]
         }
     )
@@ -63,7 +66,7 @@ assertThrows :: String -> Maybe a -> Assertion
 assertThrows name value = do
   result <- try (evaluate value)
   case result of
-    Left e -> const (return ()) (e :: ErrorCall)
+    Left (ErrorCall _) -> return ()
     Right _ -> assertFailure (name ++ ": expected an error")
 
 testMergeConflicts :: Test
@@ -139,3 +142,28 @@ testPretty = TestCase $ do
             ]
         )
     )
+  assertEqual
+    "option values"
+    "a = { i: -1, f: 1.5, l: [A, {}], s: \"q\\\"\\\\\\n\\001\" }"
+    ( render
+        ( Option
+            "a"
+            ( MessageValue
+                [ MessageValueField "i" (IntValue (-1)),
+                  MessageValueField "f" (FloatValue 1.5),
+                  MessageValueField "l" (ListValue [CompoundValue "A", MessageValue []]),
+                  MessageValueField "s" (StringValue "q\"\\\n\1")
+                ]
+            )
+        )
+    )
+  assertEqual "infinity" "-inf" (render (FloatValue (-(1 / 0))))
+  assertEqual "nan" "nan" (render (FloatValue (0 / 0)))
+  assertEqual
+    "imports"
+    ["a.proto", "public a.proto", "weak a.proto"]
+    (map (render . (`Import` "a.proto")) [DefaultImport, PublicImport, WeakImport])
+  assertEqual
+    "extend"
+    "extend A {\n  map<bool, B> b = 1\n}"
+    (render (Extend "A" [ImplicitMessageField (Map BoolKey (MapName "B")) "b" 1 []]))

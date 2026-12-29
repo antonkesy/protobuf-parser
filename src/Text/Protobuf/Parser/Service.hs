@@ -3,27 +3,14 @@ module Text.Protobuf.Parser.Service (parseService, parseService') where
 import Text.Parsec
 import Text.Parsec.String
 import Text.Protobuf.Parser.Option
-import Text.Protobuf.Parser.Space (spaces', spaces1)
+import Text.Protobuf.Parser.Space (emptyStatements, spaces', spaces1)
 import Text.Protobuf.Parser.Type
 import Text.Protobuf.Types
 
 parseService' :: Protobuf -> Parser Protobuf
 parseService' p = do
   x <- parseService
-  return
-    ( Text.Protobuf.Types.merge
-        p
-        ( Protobuf
-            { syntax = Nothing,
-              package = Nothing,
-              imports = [],
-              options = [],
-              enums = [],
-              messages = [],
-              services = [x]
-            }
-        )
-    )
+  return (Text.Protobuf.Types.merge p emptyProtobuf {services = [x]})
 
 parseService :: Parser Service
 parseService =
@@ -36,8 +23,8 @@ parseService =
     <*> ( spaces'
             *> char '{'
             *> spaces'
-            *> many (try parseServiceField)
-            <* spaces'
+            *> emptyStatements
+            *> many (try parseServiceField <* emptyStatements)
             <* char '}'
         )
 
@@ -53,7 +40,7 @@ parseRPC =
     <*> ( spaces'
             *> char '('
             *> spaces'
-            *> (try requestStream <|> request)
+            *> (requestStream <|> request)
             <* spaces'
             <* char ')'
         )
@@ -62,7 +49,7 @@ parseRPC =
             *> spaces'
             *> char '('
             *> spaces'
-            *> (try replyStream <|> reply)
+            *> (replyStream <|> reply)
             <* spaces'
             <* char ')'
         )
@@ -70,14 +57,19 @@ parseRPC =
   where
     body =
       ([] <$ char ';')
-        <|> (char '{' *> many (try parseOption) <* spaces' <* char '}')
+        <|> ( char '{'
+                *> spaces'
+                *> emptyStatements
+                *> many (try parseOption <* spaces' <* emptyStatements)
+                <* char '}'
+            )
     request = RequestType <$> protoFullName
     requestStream =
-      string "stream"
-        *> spaces1
+      keyword "stream"
+        *> spaces'
         *> (RequestTypeStream <$> protoFullName)
     reply = ReplyType <$> protoFullName
     replyStream =
-      string "stream"
-        *> spaces1
+      keyword "stream"
+        *> spaces'
         *> (ReplyTypeStream <$> protoFullName)

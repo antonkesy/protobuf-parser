@@ -30,6 +30,7 @@ library
       Text.Protobuf.Parser.EndOfLine
       Text.Protobuf.Parser.Enum
       Text.Protobuf.Parser.Import
+      Text.Protobuf.Parser.Literal
       Text.Protobuf.Parser.Message
       Text.Protobuf.Parser.Option
       Text.Protobuf.Parser.Package

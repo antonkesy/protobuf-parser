@@ -1,0 +1,51 @@
+syntax = 'proto3';;
+
+package example . options;
+
+import public "google/protobuf/any.proto";
+import weak 'google/protobuf/duration.proto';
+import "google/protobuf/" "descriptor.proto";
+
+message Rule {
+  string get = 1;
+  repeated int32 codes = 2;
+  double ratio = 3;
+  Rule inner = 4;
+  repeated Rule more = 5;
+}
+
+extend google.protobuf.MethodOptions {
+  Rule http = 50001;
+}
+
+extend google.protobuf.FieldOptions {
+  optional sint32 weight = 50001;
+  repeated string tags = 50002;
+}
+
+extend google.protobuf.OneofOptions {
+  bool exclusive = 50001;
+}
+
+message Book {
+  reserved 19000 to 19002, 0x7530 to 30010;
+  ;
+  string id = 0x1 [(weight) = -5, (tags) = "a\t\"b\"", (tags) = 'c' "d"];
+  map<bool, string> flags = 010;
+  oneof kind {
+    option (exclusive) = false;
+    int32 a = 2;
+  }
+};
+
+service Library {
+  rpc GetBook(Book) returns (Book) {
+    option (http) = {
+      get: "/v1/{id=books/*}" // comment
+      codes: [200, 0x194];
+      inner { ratio: 1.5e3, inner < ratio: -inf > }
+      more: [{ get: 'x' }, {}]
+    };
+    option (http).ratio = .25;
+  };
+}

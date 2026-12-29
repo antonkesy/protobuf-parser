@@ -23,6 +23,7 @@ defaultTestProto =
         options = [],
         enums = [],
         messages = [],
+        extends = [],
         services = []
       }
   )
@@ -38,10 +39,11 @@ splitImportProto =
   ( Protobuf
       { syntax = Nothing,
         package = Just "foobar",
-        imports = ["foo.proto", "bar.proto"],
+        imports = [Import DefaultImport "foo.proto", Import DefaultImport "bar.proto"],
         options = [],
         enums = [],
         messages = [],
+        extends = [],
         services = []
       }
   )
@@ -57,10 +59,11 @@ splitImportProto1 =
   ( Protobuf
       { syntax = Nothing,
         package = Nothing,
-        imports = ["foo.proto", "bar.proto"],
+        imports = [Import DefaultImport "foo.proto", Import DefaultImport "bar.proto"],
         options = [],
         enums = [],
         messages = [Message "B" []],
+        extends = [],
         services = []
       }
   )
@@ -85,15 +88,6 @@ testSplittedDefinitions = TestCase $ do
 testText :: Test
 testText = TestCase $ do
   assertEqual
-    "too many semicolons"
-    False
-    ( isRight
-        ( parseProtobuf
-            "import \"foo.proto\";;\n\
-            \import \"bar.proto\";"
-        )
-    )
-  assertEqual
     "multiple package"
     False
     (isRight (parseProtobuf multiplePackageText))
@@ -103,10 +97,11 @@ textComment =
   ( Protobuf
       { syntax = Nothing,
         package = Just "foobar",
-        imports = ["foo.proto", "bar.proto"],
+        imports = [Import DefaultImport "foo.proto", Import DefaultImport "bar.proto"],
         options = [],
         enums = [],
         messages = [],
+        extends = [],
         services = []
       }
   )
@@ -231,7 +226,7 @@ testAccepted = TestCase $ do
   assertParses
     "newline after final import"
     "import \"foo.proto\";\n"
-    emptyProtobuf {imports = ["foo.proto"]}
+    emptyProtobuf {imports = [Import DefaultImport "foo.proto"]}
   assertParses
     "newline after final option"
     "option java_package = \"foo\";\n"
@@ -243,11 +238,11 @@ testAccepted = TestCase $ do
   assertParses
     "dot in import directory"
     "import \"v1.2/foo.proto\";"
-    emptyProtobuf {imports = ["v1.2/foo.proto"]}
+    emptyProtobuf {imports = [Import DefaultImport "v1.2/foo.proto"]}
   assertParses
     "dot in import file name"
     "import \"foo.bar.proto\";"
-    emptyProtobuf {imports = ["foo.bar.proto"]}
+    emptyProtobuf {imports = [Import DefaultImport "foo.bar.proto"]}
   assertParses
     "message option"
     "message A { option deprecated = true; }"
@@ -260,6 +255,29 @@ testAccepted = TestCase $ do
     "service without rpc"
     "service S {}"
     emptyProtobuf {services = [Service "S" []]}
+  assertParses
+    "empty statements"
+    ";; import \"a.proto\";; enum E { ; A = 0;; }; message M { ; int32 a = 1;; };\n\
+    \service S { ; rpc Get(A) returns (B) { ; option a = true;; }; };"
+    emptyProtobuf
+      { imports = [Import DefaultImport "a.proto"],
+        enums = [Text.Protobuf.Types.Enum "E" [EnumValue "A" 0 []]],
+        messages = [Message "M" [intField "a" 1]],
+        services =
+          [Service "S" [RPC "Get" (RequestType "A") (ReplyType "B") [Option "a" (BoolValue True)]]]
+      }
+  assertParses
+    "syntax in single quotes"
+    "syntax = 'proto3';"
+    emptyProtobuf {syntax = Just Proto3}
+  assertParses
+    "nested extend"
+    "message A { extend B { int32 a = 1; } }"
+    emptyProtobuf {messages = [Message "A" [ExtendMessageField (Extend "B" [intField "a" 1])]]}
+  assertParses
+    "spaces around range separators"
+    "message A { reserved 1 to 3 , 5 , 19500; }"
+    emptyProtobuf {messages = [Message "A" [MessageReserved (ReservedMessageNumbers [1, 2, 3, 5, 19500])]]}
 
 testRejected :: Test
 testRejected =
@@ -291,7 +309,29 @@ testRejected =
             ("rpc without return type", "service S { rpc Get(A); }"),
             ("rpc without request type", "service S { rpc Get() returns (B); }"),
             ("no space after oneof", "message A { oneofx { int32 b = 1; } }"),
-            ("integer message option", "message A { option foo = 1; }"),
+            ("syntax after another definition", "message A {} syntax = \"proto3\";"),
+            ("option without name", "option () = 1;"),
+            ("option without value", "option a = ;"),
+            ("unclosed message value", "option a = { b: 1;"),
+            ("option as field type", "message A { option a = 1 [b = true]; }"),
+            ("reserved as field type", "message A { reserved a = 1; }"),
+            ("required field", "message A { required int32 a = 1; }"),
+            ("optional map", "message A { optional map<string, B> a = 1; }"),
+            ("message as map key", "message A { map<B, B> a = 1; }"),
+            ("empty oneof", "message A { oneof a {} }"),
+            ("oneof with only options", "message A { oneof a { option b = true; } }"),
+            ("optional in oneof", "message A { oneof a { optional int32 b = 1; } }"),
+            ("repeated in oneof", "message A { oneof a { repeated int32 b = 1; } }"),
+            ("map in oneof", "message A { oneof a { map<string, B> b = 1; } }"),
+            ("empty extend", "extend A {}"),
+            ("map in extend", "extend A { map<string, B> b = 1; }"),
+            ("min in reserved range", "message A { reserved min to 3; }"),
+            ("max as single reserved number", "message A { reserved max; }"),
+            ("reserved number without spaces", "message A { reserved 1to3; }"),
+            ("reserved zero", "message A { reserved 0; }"),
+            ("invalid octal field number", "message A { int32 a = 08; }"),
+            ("non ascii name", "message A { int32 \228 = 1; }"),
+            ("stream without type", "service S { rpc Get(stream) returns (B); }"),
             ("descending reserved range", "message A { reserved 5 to 3; }"),
             ("descending reserved enum range", "enum A { B = 0; reserved 5 to 3; }")
           ]

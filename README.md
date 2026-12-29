@@ -55,12 +55,10 @@ protobuf-parser
 This projects acts as a parser combinator showcase project.
 Therefore, not all features are complete or correct:
 
-- Only proto3 syntax is supported
-- Not all values are check for correctness
-- Base Lexical Elements do not strictly follow the [official spec](https://protobuf.dev/reference/protobuf/proto3-spec/#lexical_elements)
-- Proto 3 Ranges do not allow the keyword "min"
-- Empty statements are missing
-- Import weak and public are missing
+- Only proto3 syntax is supported, neither proto2 nor editions
+- Only the syntax is checked, e.g. undefined types, unknown options or duplicate field numbers are not reported
+- Import paths have to end with `.proto`
+- Reserved ranges are expanded to a list of all numbers
 
 ## Grammar
 
@@ -90,7 +88,8 @@ constant = fullIdent | ( [ "-" | "+" ] intLit ) | ( [ "-" | "+" ] floatLit ) |
 
 
 option = "option" optionName  "=" constant ";"
-optionName = ( ident | "(" ["."] fullIdent ")" )
+optionName = optionNamePart { "." optionNamePart }
+optionNamePart = ident | "(" ["."] fullIdent ")"
 
 
 type = "double" | "float" | "int32" | "int64" | "uint32" | "uint64"
@@ -98,7 +97,7 @@ type = "double" | "float" | "int32" | "int64" | "uint32" | "uint64"
       | "bool" | "string" | "bytes" | messageType | enumType
 fieldNumber = intLit;
 
-field = [ "repeated" ] type fieldName "=" fieldNumber [ "[" fieldOptions "]" ] ";"
+field = [ "optional" | "repeated" ] type fieldName "=" fieldNumber [ "[" fieldOptions "]" ] ";"
 fieldOptions = fieldOption { ","  fieldOption }
 fieldOption = optionName "=" constant
 
@@ -125,7 +124,11 @@ enumValueOption = optionName "=" constant
 
 message = "message" messageName messageBody
 messageBody = "{" { field | enum | message | option | oneof | mapField |
-reserved | emptyStatement } "}"
+reserved | extend | emptyStatement } "}"
+
+
+extend = "extend" messageType "{" extendField { extendField } "}"
+extendField = [ "optional" | "repeated" ] type fieldName "=" fieldNumber [ "[" fieldOptions "]" ] ";"
 
 
 service = "service" serviceName "{" { option | rpc | emptyStatement } "}"
@@ -134,5 +137,5 @@ messageType ")" (( "{" {option | emptyStatement } "}" ) | ";")
 
 
 proto = syntax { import | package | option | topLevelDef | emptyStatement }
-topLevelDef = message | enum | service
+topLevelDef = message | enum | extend | service
 ```

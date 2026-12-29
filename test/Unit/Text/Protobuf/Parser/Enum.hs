@@ -27,7 +27,7 @@ testReservedEnumNumbers = TestCase $ do
   assertEqual
     "range"
     [0, 1, 2]
-    (fromRight [] (parse (reservedNumbers enumNumber enumNumberRange) "" "min to 2"))
+    (fromRight [] (parse (reservedNumbers enumNumber enumNumberRange) "" "0 to 2"))
 
 emptyDefault :: EnumField
 emptyDefault = EnumValue "TestDefault" 0 []
@@ -60,6 +60,10 @@ testEnumFieldParser = TestCase $ do
     False
     (isRight (parse parseEnumField "" "reserved -2147483649;"))
   assertEqual
+    "min is not a keyword"
+    False
+    (isRight (parse parseEnumField "" "reserved min to 3;"))
+  assertEqual
     "negativeReserved"
     (EnumReserved (ReservedEnumNumbers [-5, -4, -3, -1, 0, 1]))
     (fromRight emptyDefault (parse parseEnumField "" "reserved -5 to -3, -1 to 1;"))
@@ -86,7 +90,7 @@ testEnumFieldParser = TestCase $ do
   assertEqual
     "multiReserved"
     (EnumReserved (ReservedEnumNumbers [0, 1, 2, 3]))
-    (fromRight emptyDefault (parse parseEnumField "" "reserved min to 3;"))
+    (fromRight emptyDefault (parse parseEnumField "" "reserved 0 to 3;"))
   assertEqual
     "multiReserved"
     (EnumReserved (ReservedEnumNumbers [2147483646, 2147483647]))
@@ -220,6 +224,14 @@ testEnumFieldNumbers = TestCase $ do
     "double sign"
     False
     (isRight (parse enumNumber "" "--1"))
+  assertEqual
+    "hex"
+    (-16)
+    (fromRight 1 (parse enumNumber "" "-0x10"))
+  assertEqual
+    "octal"
+    8
+    (fromRight 1 (parse enumNumber "" "010"))
   assertEqual
     "plus sign"
     False

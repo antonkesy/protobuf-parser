@@ -1,43 +1,53 @@
 module Text.Protobuf.Parser.Type
   ( module Text.Protobuf.Parser.Type,
+    keyword,
+    parseString,
+    protoName,
   )
 where
 
 import Data.List (intercalate)
 import Text.Parsec
 import Text.Parsec.String
+import Text.Protobuf.Parser.Literal
 import Text.Protobuf.Parser.Space (spaces')
 import Text.Protobuf.Types
 
-keyword :: String -> Parser String
-keyword s = try (string s <* notFollowedBy (alphaNum <|> char '_'))
+-- | Parts separated by '.', optionally surrounded by spaces
+dotted :: Parser String -> Parser Name
+dotted part =
+  intercalate "."
+    <$> ((:) <$> part <*> many (try (spaces' *> char '.' *> spaces' *> part)))
 
--- TODO: rename parseName
-protoName :: Parser String
-protoName =
-  (:)
-    <$> (letter <|> char '_')
-    <*> many (alphaNum <|> char '_')
+-- | Name with optional qualifiers, but without a leading '.'
+protoQualifiedName :: Parser Name
+protoQualifiedName = dotted protoName
 
 protoFullName :: Parser Name
 protoFullName =
   (++)
-    <$> option "" (string ".")
-    <*> (intercalate "." <$> ((:) <$> protoName <*> many (try (char '.' *> protoName))))
+    <$> option "" (string "." <* spaces')
+    <*> protoQualifiedName
 
 fieldNumberMax :: Integer
 fieldNumberMax = 536870911
 
+-- | Any number in the valid range [1..536,870,911]
+protoNumberInRange :: Parser FieldNumber
+protoNumberInRange = do
+  n <- parseInt
+  if n <= 0 || n > fieldNumberMax
+    then fail "number out of range"
+    else return (fromInteger n)
+
 -- TODO: rename parseFieldNumber
 protoNumber :: Parser FieldNumber
 protoNumber = do
-  n <- read <$> many1 digit
-  case () of
-    -- 19,000 to 19,999 are reserved for the Protocol Buffers
-    _ | n >= 19000 && n < 20000 -> fail "number reserved"
-    -- FieldNumber  [1..536,870,911]
-    _ | n <= 0 || n > fieldNumberMax -> fail "number out of range"
-    _ -> return (fromInteger n)
+  n <- protoNumberInRange
+  -- 19,000 to 19,999 are reserved for the Protocol Buffers
+  if n >= 19000 && n < 20000
+    then fail "number reserved"
+    else return n
 
 parseIntType :: Parser IntType
 parseIntType =
@@ -70,7 +80,8 @@ parseMap =
             *> spaces'
             *> ( IntKey
                    <$> parseIntType
-                   <|> StringKey <$> protoName
+                   <|> BoolKey <$ keyword "bool"
+                   <|> StringKey <$> keyword "string"
                )
         )
     <*> ( spaces'
@@ -95,15 +106,11 @@ parseBool =
     <|> (keyword "false" >> return False)
     <?> "Expected true or false"
 
--- TODO: replace all
-parseString :: Parser String
-parseString =
-  char '\"'
-    *> manyTill anyChar (char '\"')
-    <* spaces'
-
 parseCustomName :: Parser String
 parseCustomName =
   char '('
-    *> ((\x -> "(" ++ x ++ ")") <$> manyTill anyChar (char ')'))
-    <* spaces'
+    *> ((\x -> "(" ++ x ++ ")") <$> (spaces' *> protoFullName <* spaces' <* char ')'))
+
+-- | Option name, e.g. deprecated or (custom.option).field
+parseOptionName :: Parser Name
+parseOptionName = dotted (protoName <|> parseCustomName)

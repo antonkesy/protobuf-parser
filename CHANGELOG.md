@@ -8,4 +8,27 @@ and this project adheres to the
 
 ## Unreleased
 
+### Added
+
+- Integer, float, message and list option values, and option names like `(foo).bar`
+- Options in services and rpcs, negative enum values
+- `import public` and `import weak`
+- `extend`, to define custom options
+- Empty statements
+- Hexadecimal and octal numbers
+- Single-quoted strings, escape sequences and adjacent string concatenation
+
+### Changed
+
+- `imports` contains `Import` instead of `ImportPath`
+- `Protobuf` has a new field `extends`
+- `Service` contains `ServiceField` instead of `RPC`, `RPC` has a list of options
+- `EnumNumber` is `Int32` instead of `Word32`
+- `MapKey` has a new constructor `BoolKey`
+
+### Fixed
+
+- Reject invalid map keys, labels and maps in `oneof`, labels on maps, empty `oneof`,
+  `min` in reserved ranges and `syntax` after other definitions
+
 ## 0.1.0.0 - YYYY-MM-DD
