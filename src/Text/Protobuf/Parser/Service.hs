@@ -36,7 +36,7 @@ parseService =
     <*> ( spaces'
             *> char '{'
             *> spaces'
-            *> many1 (try parseServiceField)
+            *> many (try parseServiceField)
             <* spaces'
             <* char '}'
         )

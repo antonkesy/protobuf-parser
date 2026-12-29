@@ -1,0 +1,55 @@
+// Exercises most of the supported grammar in one file.
+syntax = "proto3";
+
+package example.library.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option java_package = "com.example.library"; // trailing comment
+option java_multiple_files = true;
+option optimize_for = SPEED;
+
+/*
+ * Multi line comment
+ */
+enum Genre {
+  reserved 5, 7 to 9;
+  reserved "GENRE_OLD", "GENRE_OLDER";
+  GENRE_UNSPECIFIED = 0;
+  GENRE_FICTION = 1 [deprecated = true];
+}
+
+service Library {
+  rpc GetBook(GetBookRequest) returns (Book);
+  rpc Watch(google.protobuf.Empty) returns (stream Book) {}
+  rpc Upload(stream Book) returns (.google.protobuf.Empty) {}
+}
+
+message GetBookRequest {
+  string id = 1;
+}
+
+message Book {
+  reserved 2, 15, 9 to 11;
+  reserved "foo", "bar";
+
+  enum State {
+    STATE_UNSPECIFIED = 0;
+  }
+
+  message Author {
+    string name = 1;
+    optional int32 age = 2;
+  }
+
+  string id = 1 [deprecated = true, json_name = "bookId"];
+  repeated Author authors = 3;
+  map<int64, Author> by_id = 4;
+  /* before */ State state = 5; // after
+  oneof source {
+    bytes raw = 6;
+    string url = 7;
+  }
+  google.protobuf.Timestamp created = 536870911;
+}

@@ -10,6 +10,7 @@ import Unit.Text.Protobuf.Parser.Package as Package
 import Unit.Text.Protobuf.Parser.Service as Service
 import Unit.Text.Protobuf.Parser.Syntax as Syntax
 import Unit.Text.Protobuf.Parser.Type as Type
+import Unit.Text.Protobuf.Types as Types
 
 main :: IO ()
 main =
@@ -26,5 +27,6 @@ main =
             ++ Files.allTests
             ++ Syntax.allTests
             ++ Option.allTests
+            ++ Types.allTests
         )
     )
